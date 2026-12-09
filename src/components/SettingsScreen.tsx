@@ -101,7 +101,7 @@ function ToggleRow({
 }
 
 export default function SettingsScreen({ settings, onChange }: SettingsScreenProps) {
-  const { language, avatar, disableLaufende, enableRamsch, enableStoss } = settings;
+  const { language, avatar, customAvatar, disableLaufende, enableRamsch, enableStoss } = settings;
   const t = translations[language];
   const [status, setStatus] = useState<UpdateStatus>("idle");
   const [exportError, setExportError] = useState<string | null>(null);
@@ -213,7 +213,13 @@ export default function SettingsScreen({ settings, onChange }: SettingsScreenPro
           <h2>{t.settingsAvatar}</h2>
           <HelpHint hint={t.settingsAvatarHint} />
         </div>
-        <AvatarPicker value={avatar} onChange={(value) => onChange("avatar", value)} language={language} />
+        <AvatarPicker
+          value={avatar}
+          onChange={(value) => onChange("avatar", value)}
+          customImage={customAvatar}
+          onCustomImageChange={(value) => onChange("customAvatar", value)}
+          language={language}
+        />
       </section>
 
       <SettingRow

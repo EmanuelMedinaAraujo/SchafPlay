@@ -16,6 +16,11 @@ export interface Settings {
   playerName: string;
   /** Own profile picture (#14); see `lib/avatars.ts`. Synced to the other human. */
   avatar: string;
+  /**
+   * The uploaded picture (#104), kept apart from `avatar` so picking a preset
+   * does not lose it. `avatar` holds a copy of it while it is the selection.
+   */
+  customAvatar: string;
   totalRounds: number;
   disableLaufende: boolean;
   /** House rule #11. The HOST's setting governs a game. */
@@ -28,6 +33,7 @@ const DEFAULT_SETTINGS: Settings = {
   language: "de",
   playerName: "Bazi",
   avatar: "",
+  customAvatar: "",
   totalRounds: 8,
   disableLaufende: false,
   enableRamsch: false,
@@ -61,6 +67,12 @@ const CODECS: { [K in keyof Settings]: FieldCodec<Settings[K]> } = {
   avatar: {
     key: "schafplay.avatar",
     parse: identity,
+    serialize: identity,
+  },
+  customAvatar: {
+    key: "schafplay.customAvatar",
+    // Only an uploaded picture belongs here, never a preset reference.
+    parse: (raw) => (raw.startsWith("data:") ? raw : ""),
     serialize: identity,
   },
   totalRounds: {
@@ -106,12 +118,24 @@ function loadSettings(): Settings {
       // Storage unavailable or a single bad value — keep the default.
     }
   }
+  // Before #104 an upload lived only in `avatar`; give it its own slot so it
+  // stays in the picker after another picture is chosen. Also repairs a
+  // mismatch (two tabs uploading different pictures): the selected upload wins.
+  if (result.avatar.startsWith("data:") && result.avatar !== result.customAvatar) {
+    result.customAvatar = result.avatar;
+    saveSetting("customAvatar", result.avatar);
+  }
   return result;
 }
 
 function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
   try {
-    localStorage.setItem(CODECS[key].key, CODECS[key].serialize(value));
+    const serialized = CODECS[key].serialize(value);
+    // An emptied value is removed, not kept as "" — deleting an uploaded
+    // picture must really delete it (#104). Every codec reads a missing key
+    // and "" the same way.
+    if (serialized === "") localStorage.removeItem(CODECS[key].key);
+    else localStorage.setItem(CODECS[key].key, serialized);
   } catch {
     // Storage unavailable (private mode, quota) — the change just won't survive.
   }
