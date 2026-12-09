@@ -3,23 +3,45 @@ import { Language } from "../types";
 import { translations } from "../lib/i18n";
 import { AVATAR_PRESETS, presetValue, resolveAvatarSrc } from "../lib/avatars";
 import { fileToAvatarDataUrl } from "../lib/image";
-import { CheckIcon, ImagePlusIcon } from "./icons";
+import { CheckIcon, ImagePlusIcon, TrashIcon } from "./icons";
 
 interface AvatarPickerProps {
+  /** The selected avatar value (see `lib/avatars.ts`). */
   value: string;
   onChange: (value: string) => void;
+  /** The uploaded picture as a data URL, or "" when there is none (#104). */
+  customImage: string;
+  onCustomImageChange: (value: string) => void;
   language: Language;
 }
 
-/** Profile-picture chooser (#14): the presets plus an upload tile. */
-export default function AvatarPicker({ value, onChange, language }: AvatarPickerProps) {
+interface Choice {
+  key: string;
+  value: string;
+  src: string;
+  label?: string;
+}
+
+/**
+ * Profile-picture chooser (#14, #104): one row of round tiles (the default
+ * portrait, the presets, the uploaded picture if any) with exactly one of
+ * them selected, followed by an upload tile that always looks the same.
+ */
+export default function AvatarPicker({ value, onChange, customImage, onCustomImageChange, language }: AvatarPickerProps) {
   const t = translations[language];
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const hasCustom = value.startsWith("data:");
-  const previewSrc = resolveAvatarSrc(value, true);
+  const choices: Choice[] = [
+    { key: "default", value: "", src: resolveAvatarSrc("", true), label: t.avatarDefault },
+    ...AVATAR_PRESETS.map((preset) => ({ key: preset.id, value: presetValue(preset.id), src: preset.src })),
+  ];
+  if (customImage) choices.push({ key: "custom", value: customImage, src: customImage, label: t.avatarCustom });
+
+  // A value no tile matches (a since-removed preset) shows as the default
+  // portrait, so the default tile is the selected one then.
+  const selectedKey = choices.find((choice) => choice.value === value)?.key ?? "default";
 
   async function onFile(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -29,7 +51,9 @@ export default function AvatarPicker({ value, onChange, language }: AvatarPicker
     setError(null);
     setBusy(true);
     try {
-      onChange(await fileToAvatarDataUrl(file));
+      const dataUrl = await fileToAvatarDataUrl(file);
+      onCustomImageChange(dataUrl);
+      onChange(dataUrl);
     } catch {
       setError(t.avatarUploadFailed);
     } finally {
@@ -37,51 +61,53 @@ export default function AvatarPicker({ value, onChange, language }: AvatarPicker
     }
   }
 
+  function onDelete() {
+    setError(null);
+    // Only an upload is ever a data URL, so this is "the deleted picture is selected".
+    if (value.startsWith("data:")) onChange("");
+    onCustomImageChange("");
+  }
+
   return (
     <div className="avatar-picker">
-      <div className="avatar-picker-preview">
-        <img src={previewSrc} alt="" />
-      </div>
-
-      <div className="avatar-picker-choices" role="radiogroup" aria-label={t.avatarChoose}>
-        {AVATAR_PRESETS.map((preset) => {
-          const selected = value === presetValue(preset.id);
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              className={`avatar-option ${selected ? "selected" : ""}`}
-              onClick={() => {
-                setError(null);
-                onChange(presetValue(preset.id));
-              }}
-            >
-              <img src={preset.src} alt="" />
-              {selected && (
-                <span className="avatar-option-check">
-                  <CheckIcon size={14} />
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <div className="avatar-picker-choices">
+        <div className="avatar-picker-options" role="radiogroup" aria-label={t.avatarChoose}>
+          {choices.map((choice) => {
+            const selected = choice.key === selectedKey;
+            return (
+              <button
+                key={choice.key}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={choice.label}
+                data-avatar={choice.key}
+                className={`avatar-option ${selected ? "selected" : ""}`}
+                onClick={() => {
+                  setError(null);
+                  onChange(choice.value);
+                }}
+              >
+                <img src={choice.src} alt="" />
+                {selected && (
+                  <span className="avatar-option-check">
+                    <CheckIcon size={14} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
         <button
           type="button"
-          className={`avatar-option avatar-upload ${hasCustom ? "selected" : ""}`}
+          className="avatar-option avatar-upload"
           aria-label={t.avatarUpload}
-          aria-pressed={hasCustom}
+          title={t.avatarUpload}
           disabled={busy}
           onClick={() => fileRef.current?.click()}
         >
-          {hasCustom ? <img src={value} alt="" /> : <ImagePlusIcon size={22} />}
-          {hasCustom && (
-            <span className="avatar-option-check">
-              <CheckIcon size={14} />
-            </span>
-          )}
+          <ImagePlusIcon size={22} />
         </button>
 
         <input
@@ -93,16 +119,10 @@ export default function AvatarPicker({ value, onChange, language }: AvatarPicker
         />
       </div>
 
-      {value !== "" && (
-        <button
-          type="button"
-          className="text-button avatar-reset"
-          onClick={() => {
-            setError(null);
-            onChange("");
-          }}
-        >
-          {t.avatarReset}
+      {customImage && (
+        <button type="button" className="text-button avatar-delete" onClick={onDelete}>
+          <TrashIcon size={14} />
+          {t.avatarDelete}
         </button>
       )}
 

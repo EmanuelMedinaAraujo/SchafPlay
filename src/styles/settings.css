@@ -121,24 +121,9 @@
   flex-wrap: wrap;
 }
 
-.avatar-picker-preview {
-  width: 64px;
-  height: 64px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  border: 3px solid var(--red-2);
-  background: var(--navy);
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
-}
-
-.avatar-picker-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.avatar-picker-choices {
+/* The radio tiles and the upload tile flow as one row of circles. */
+.avatar-picker-choices,
+.avatar-picker-options {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -206,8 +191,11 @@
   display: none;
 }
 
-.avatar-reset {
+.avatar-delete {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
 }
 

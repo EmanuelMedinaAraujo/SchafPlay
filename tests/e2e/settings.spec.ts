@@ -5,6 +5,12 @@ import { quitFinishedList, skipRounds } from "./helpers/ui";
 
 const en = translations.en;
 
+/** A valid 1×1 PNG, enough for the uploader to decode and re-encode. */
+const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 test.describe("settings", () => {
   test("language setting is enforced and persists across reload", async ({ page }) => {
     await bootHome(page);
@@ -55,22 +61,77 @@ test.describe("settings", () => {
     await page.getByTitle(de.settings).click();
     await expect(page.getByRole("heading", { name: de.settingsAvatar })).toBeVisible();
 
-    // Nothing is chosen by default.
-    const presets = page.locator(".avatar-picker-choices .avatar-option[role='radio']");
-    await expect(presets.first()).toHaveAttribute("aria-checked", "false");
+    // The default portrait is the selected tile until something else is picked.
+    const tiles = page.locator(".avatar-picker-options [role='radio']");
+    const selected = page.locator(".avatar-picker-options [role='radio'][aria-checked='true']");
+    await expect(tiles.first()).toHaveAttribute("data-avatar", "default");
+    await expect(tiles.first()).toHaveAttribute("aria-checked", "true");
+    await expect(selected).toHaveCount(1);
 
-    // Pick the third preset — it becomes the selected one.
-    await presets.nth(2).click();
-    await expect(presets.nth(2)).toHaveAttribute("aria-checked", "true");
-    await expect(presets.first()).toHaveAttribute("aria-checked", "false");
+    // Pick a preset — it becomes the only selected one.
+    const zenzi = page.locator("[data-avatar='zenzi']");
+    await zenzi.click();
+    await expect(zenzi).toHaveAttribute("aria-checked", "true");
+    await expect(tiles.first()).toHaveAttribute("aria-checked", "false");
+    await expect(selected).toHaveCount(1);
 
     // Persists across a full reload (schafplay.avatar in localStorage).
     await page.reload();
     await page.getByTitle(de.settings).click();
-    await expect(page.locator(".avatar-picker-choices .avatar-option[role='radio']").nth(2)).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    await expect(page.locator("[data-avatar='zenzi']")).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("an uploaded picture stays in the row and can be deleted (#104)", async ({ page }) => {
+    await bootHome(page);
+    await page.getByTitle(de.settings).click();
+
+    const custom = page.locator("[data-avatar='custom']");
+    const upload = page.getByRole("button", { name: de.avatarUpload });
+    const remove = page.getByRole("button", { name: de.avatarDelete });
+    await expect(custom).toHaveCount(0);
+    await expect(remove).toHaveCount(0);
+
+    // Upload: the picture gets its own selected tile; the upload tile is unchanged.
+    await page.locator(".avatar-file-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: TINY_PNG });
+    await expect(custom).toHaveAttribute("aria-checked", "true");
+    await expect(upload.locator("img")).toHaveCount(0);
+    await expect(remove).toBeVisible();
+
+    // Choosing a preset keeps the upload in the row, and it survives a reload.
+    await page.locator("[data-avatar='sepp']").click();
+    await expect(custom).toHaveAttribute("aria-checked", "false");
+    await page.reload();
+    await page.getByTitle(de.settings).click();
+    await expect(page.locator("[data-avatar='sepp']")).toHaveAttribute("aria-checked", "true");
+    await custom.click();
+    await expect(custom).toHaveAttribute("aria-checked", "true");
+
+    // Deleting the selected upload falls back to the default and removes it from storage.
+    await remove.click();
+    await expect(custom).toHaveCount(0);
+    await expect(remove).toHaveCount(0);
+    await expect(page.locator("[data-avatar='default']")).toHaveAttribute("aria-checked", "true");
+    const stored = await page.evaluate(() => [
+      localStorage.getItem("schafplay.avatar"),
+      localStorage.getItem("schafplay.customAvatar"),
+    ]);
+    expect(stored).toEqual([null, null]);
+  });
+
+  test("a pre-#104 uploaded picture moves into its own slot", async ({ page }) => {
+    const legacy = `data:image/png;base64,${TINY_PNG.toString("base64")}`;
+    await page.addInitScript((avatar) => {
+      if (!window.localStorage.getItem("schafplay.customAvatar")) window.localStorage.setItem("schafplay.avatar", avatar);
+    }, legacy);
+    await bootHome(page);
+    await page.getByTitle(de.settings).click();
+
+    const custom = page.locator("[data-avatar='custom']");
+    await expect(custom).toHaveAttribute("aria-checked", "true");
+    // Picking a preset no longer loses it.
+    await page.locator("[data-avatar='resi']").click();
+    await expect(custom).toHaveAttribute("aria-checked", "false");
+    await expect(custom.locator("img")).toHaveAttribute("src", legacy);
   });
 
   test("the home screen always opens on solo (#94)", async ({ page }) => {
