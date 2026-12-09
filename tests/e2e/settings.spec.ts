@@ -152,8 +152,9 @@ test.describe("settings", () => {
       };
     });
     await input.setInputFiles({ name: "b.png", mimeType: "image/png", buffer: OTHER_PNG });
+    // Decoding is async: wait for the tile to show the new picture before reading it.
+    await expect(custom.locator("img")).not.toHaveAttribute("src", first!);
     const second = await custom.locator("img").getAttribute("src");
-    expect(second).not.toBe(first);
 
     // After a reload the newer picture is still the one shown and selected.
     await page.reload();
