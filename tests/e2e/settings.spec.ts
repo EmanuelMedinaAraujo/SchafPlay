@@ -10,6 +10,11 @@ const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
+/** A different colour, so its re-encoded data URL differs from `TINY_PNG`'s. */
+const OTHER_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgiDoBAAGAASN4IMdBAAAAAElFTkSuQmCC",
+  "base64",
+);
 
 test.describe("settings", () => {
   test("language setting is enforced and persists across reload", async ({ page }) => {
@@ -122,6 +127,39 @@ test.describe("settings", () => {
       localStorage.getItem("schafplay.customAvatar"),
     ]);
     expect(stored).toEqual([null, null]);
+  });
+
+  test("replacing an upload survives storage refusing the second write (#104)", async ({ page }) => {
+    await bootHome(page);
+    await page.getByTitle(de.settings).click();
+    const custom = page.locator("[data-avatar='custom']");
+    const input = page.locator(".avatar-file-input");
+
+    await input.setInputFiles({ name: "a.png", mimeType: "image/png", buffer: TINY_PNG });
+    await expect(custom).toHaveAttribute("aria-checked", "true");
+    const first = await custom.locator("img").getAttribute("src");
+
+    // Storage nearly full: the first picture write fits, the second one does not.
+    await page.evaluate(() => {
+      const setItem = Storage.prototype.setItem;
+      let pictureWrites = 0;
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (key === "schafplay.avatar" || key === "schafplay.customAvatar") {
+          pictureWrites += 1;
+          if (pictureWrites > 1) throw new DOMException("full", "QuotaExceededError");
+        }
+        setItem.call(this, key, value);
+      };
+    });
+    await input.setInputFiles({ name: "b.png", mimeType: "image/png", buffer: OTHER_PNG });
+    const second = await custom.locator("img").getAttribute("src");
+    expect(second).not.toBe(first);
+
+    // After a reload the newer picture is still the one shown and selected.
+    await page.reload();
+    await page.getByTitle(de.settings).click();
+    await expect(custom).toHaveAttribute("aria-checked", "true");
+    await expect(custom.locator("img")).toHaveAttribute("src", second!);
   });
 
   test("a pre-#104 uploaded picture moves into its own slot", async ({ page }) => {

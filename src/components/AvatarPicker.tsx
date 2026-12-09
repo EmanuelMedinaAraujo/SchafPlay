@@ -56,8 +56,11 @@ export default function AvatarPicker({ value, onChange, customImage, onCustomIma
     setBusy(true);
     try {
       const dataUrl = await fileToAvatarDataUrl(file);
-      onCustomImageChange(dataUrl);
+      // Selection first: if storage then refuses the second write (quota),
+      // the next load rebuilds the slot from the selection (`loadSettings`),
+      // keeping the new picture rather than reverting to the old one.
       onChange(dataUrl);
+      onCustomImageChange(dataUrl);
     } catch {
       setError(t.avatarUploadFailed);
     } finally {
