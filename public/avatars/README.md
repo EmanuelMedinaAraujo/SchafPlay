@@ -14,7 +14,7 @@ change is needed.**
 | `zenzi.jpg` | Zenzi — woman, dark hair. Used by the AI seat **"Zenzi (KI)"** (solo mode) | ✅ existing artwork |
 | `wastl.jpg` | Wastl — suggestion: younger man / Bursch in Tracht | ⏳ **placeholder — please replace** |
 | `liesl.jpg` | Liesl — suggestion: older woman / Wirtin in dirndl | ⏳ **placeholder — please replace** |
-| `default.jpg` | Neutral silhouette shown when a player has picked nothing yet | ⏳ optional — replace if you want something nicer |
+| `default.jpg` | Neutral silhouette shown when a player has picked nothing yet; also the first tile ("Standardbild") in the settings picker | ⏳ optional — replace if you want something nicer |
 
 The three ✅ files are the artwork already in the game. Replace them too if you
 want the set to feel like one family — just keep the file names.
@@ -40,7 +40,9 @@ want the set to feel like one family — just keep the file names.
 
 ## How it looks in the app
 
-- **Settings:** big round preview + a row of round 48 px choices.
+- **Settings:** one row of round 48 px tiles (default portrait, the presets,
+  your uploaded picture if any) with the selected one ringed and checked,
+  followed by a dashed upload tile.
 - **In game:** round seat portraits (~140 px) for the other players, and a
   smaller round picture above your own name plate.
 

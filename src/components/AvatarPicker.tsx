@@ -19,8 +19,11 @@ interface Choice {
   key: string;
   value: string;
   src: string;
-  label?: string;
+  label: string;
 }
+
+/** Preset ids are the characters' names: "resi" → "Resi". */
+const presetLabel = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
 /**
  * Profile-picture chooser (#14, #104): one row of round tiles (the default
@@ -30,12 +33,13 @@ interface Choice {
 export default function AvatarPicker({ value, onChange, customImage, onCustomImageChange, language }: AvatarPickerProps) {
   const t = translations[language];
   const fileRef = useRef<HTMLInputElement>(null);
+  const uploadRef = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const choices: Choice[] = [
     { key: "default", value: "", src: resolveAvatarSrc("", true), label: t.avatarDefault },
-    ...AVATAR_PRESETS.map((preset) => ({ key: preset.id, value: presetValue(preset.id), src: preset.src })),
+    ...AVATAR_PRESETS.map((preset) => ({ key: preset.id, value: presetValue(preset.id), src: preset.src, label: presetLabel(preset.id) })),
   ];
   if (customImage) choices.push({ key: "custom", value: customImage, src: customImage, label: t.avatarCustom });
 
@@ -63,43 +67,43 @@ export default function AvatarPicker({ value, onChange, customImage, onCustomIma
 
   function onDelete() {
     setError(null);
-    // Only an upload is ever a data URL, so this is "the deleted picture is selected".
-    if (value.startsWith("data:")) onChange("");
+    if (value === customImage) onChange("");
     onCustomImageChange("");
+    // The delete button unmounts; keep keyboard focus in the picker.
+    uploadRef.current?.focus();
   }
 
   return (
     <div className="avatar-picker">
-      <div className="avatar-picker-choices">
-        <div className="avatar-picker-options" role="radiogroup" aria-label={t.avatarChoose}>
-          {choices.map((choice) => {
-            const selected = choice.key === selectedKey;
-            return (
-              <button
-                key={choice.key}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={choice.label}
-                data-avatar={choice.key}
-                className={`avatar-option ${selected ? "selected" : ""}`}
-                onClick={() => {
-                  setError(null);
-                  onChange(choice.value);
-                }}
-              >
-                <img src={choice.src} alt="" />
-                {selected && (
-                  <span className="avatar-option-check">
-                    <CheckIcon size={14} />
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <div className="avatar-picker-choices" role="radiogroup" aria-label={t.avatarChoose}>
+        {choices.map((choice) => {
+          const selected = choice.key === selectedKey;
+          return (
+            <button
+              key={choice.key}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-label={choice.label}
+              data-avatar={choice.key}
+              className={`avatar-option ${selected ? "selected" : ""}`}
+              onClick={() => {
+                setError(null);
+                onChange(choice.value);
+              }}
+            >
+              <img src={choice.src} alt="" />
+              {selected && (
+                <span className="avatar-option-check">
+                  <CheckIcon size={14} />
+                </span>
+              )}
+            </button>
+          );
+        })}
 
         <button
+          ref={uploadRef}
           type="button"
           className="avatar-option avatar-upload"
           aria-label={t.avatarUpload}

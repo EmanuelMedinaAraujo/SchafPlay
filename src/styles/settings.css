@@ -121,9 +121,7 @@
   flex-wrap: wrap;
 }
 
-/* The radio tiles and the upload tile flow as one row of circles. */
-.avatar-picker-choices,
-.avatar-picker-options {
+.avatar-picker-choices {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -193,9 +191,6 @@
 
 .avatar-delete {
   flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 13px;
 }
 

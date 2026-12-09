@@ -119,8 +119,9 @@ function loadSettings(): Settings {
     }
   }
   // Before #104 an upload lived only in `avatar`; give it its own slot so it
-  // stays in the picker after another picture is chosen.
-  if (result.customAvatar === "" && result.avatar.startsWith("data:")) {
+  // stays in the picker after another picture is chosen. Also repairs a
+  // mismatch (two tabs uploading different pictures): the selected upload wins.
+  if (result.avatar.startsWith("data:") && result.avatar !== result.customAvatar) {
     result.customAvatar = result.avatar;
     saveSetting("customAvatar", result.avatar);
   }

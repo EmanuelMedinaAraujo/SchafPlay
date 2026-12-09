@@ -62,8 +62,8 @@ test.describe("settings", () => {
     await expect(page.getByRole("heading", { name: de.settingsAvatar })).toBeVisible();
 
     // The default portrait is the selected tile until something else is picked.
-    const tiles = page.locator(".avatar-picker-options [role='radio']");
-    const selected = page.locator(".avatar-picker-options [role='radio'][aria-checked='true']");
+    const tiles = page.locator(".avatar-picker-choices [role='radio']");
+    const selected = page.locator(".avatar-picker-choices [role='radio'][aria-checked='true']");
     await expect(tiles.first()).toHaveAttribute("data-avatar", "default");
     await expect(tiles.first()).toHaveAttribute("aria-checked", "true");
     await expect(selected).toHaveCount(1);
@@ -103,11 +103,17 @@ test.describe("settings", () => {
     await page.reload();
     await page.getByTitle(de.settings).click();
     await expect(page.locator("[data-avatar='sepp']")).toHaveAttribute("aria-checked", "true");
-    await custom.click();
-    await expect(custom).toHaveAttribute("aria-checked", "true");
-
-    // Deleting the selected upload falls back to the default and removes it from storage.
+    // Deleting it while a preset is selected keeps the preset.
     await remove.click();
+    await expect(custom).toHaveCount(0);
+    await expect(page.locator("[data-avatar='sepp']")).toHaveAttribute("aria-checked", "true");
+    expect(await page.evaluate(() => localStorage.getItem("schafplay.customAvatar"))).toBeNull();
+
+    // Upload again; deleting the selected upload falls back to the default and removes it from storage.
+    await page.locator(".avatar-file-input").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: TINY_PNG });
+    await expect(custom).toHaveAttribute("aria-checked", "true");
+    await remove.click();
+    await expect(upload).toBeFocused();
     await expect(custom).toHaveCount(0);
     await expect(remove).toHaveCount(0);
     await expect(page.locator("[data-avatar='default']")).toHaveAttribute("aria-checked", "true");
@@ -128,9 +134,12 @@ test.describe("settings", () => {
 
     const custom = page.locator("[data-avatar='custom']");
     await expect(custom).toHaveAttribute("aria-checked", "true");
-    // Picking a preset no longer loses it.
+    // Picking a preset no longer loses it, not even across a reload.
     await page.locator("[data-avatar='resi']").click();
     await expect(custom).toHaveAttribute("aria-checked", "false");
+    await page.reload();
+    await page.getByTitle(de.settings).click();
+    await expect(page.locator("[data-avatar='resi']")).toHaveAttribute("aria-checked", "true");
     await expect(custom.locator("img")).toHaveAttribute("src", legacy);
   });
 
