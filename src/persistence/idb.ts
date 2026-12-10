@@ -9,7 +9,7 @@
 export function openDB(
   name: string,
   version: number,
-  upgrade: (db: IDBDatabase, oldVersion: number) => void,
+  upgrade: (db: IDBDatabase, oldVersion: number, tx: IDBTransaction) => void,
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") {
@@ -17,8 +17,14 @@ export function openDB(
       return;
     }
     const request = indexedDB.open(name, version);
-    request.onupgradeneeded = (event) => upgrade(request.result, event.oldVersion);
-    request.onsuccess = () => resolve(request.result);
+    request.onupgradeneeded = (event) => upgrade(request.result, event.oldVersion, request.transaction!);
+    request.onsuccess = () => {
+      const db = request.result;
+      // Step aside when a newer app version (another tab) upgrades the schema,
+      // rather than blocking its upgrade for as long as this tab stays open.
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     request.onerror = () => reject(request.error ?? new Error("openDB failed"));
     request.onblocked = () => reject(new Error("openDB blocked"));
   });

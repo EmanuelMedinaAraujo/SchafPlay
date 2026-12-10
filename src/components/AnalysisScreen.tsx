@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Language } from "../types";
 import { translations } from "../lib/i18n";
-import { GameRecord, useStoredGames } from "../persistence";
+import { GameRecord, useRecentGames } from "../persistence";
 import GameHistoryItem, { VISIBLE_GAMES } from "./GameHistoryItem";
 import ReplayScreen from "./ReplayScreen";
 import { HistoryIcon } from "./icons";
@@ -21,7 +21,8 @@ interface Selection {
 /** Analysis view (#85): a row per recorded list, expanding into its rounds. */
 export default function AnalysisScreen({ language, onReplayActiveChange }: AnalysisScreenProps) {
   const t = translations[language];
-  const games = useStoredGames();
+  // Only the listed games are read in full; the store may hold up to 2000.
+  const games = useRecentGames(VISIBLE_GAMES);
   const [selection, setSelection] = useState<Selection | null>(null);
 
   // The replay runs chrome-free; hand the chrome back on unmount too.
@@ -41,8 +42,6 @@ export default function AnalysisScreen({ language, onReplayActiveChange }: Analy
     );
   }
 
-  const visible = games.slice(0, VISIBLE_GAMES);
-
   return (
     <main className="home-screen stats-screen analysis-screen">
       <div className="stats-header">
@@ -55,11 +54,11 @@ export default function AnalysisScreen({ language, onReplayActiveChange }: Analy
 
       <section className="panel stats-games-panel">
         <h2>{t.statsRecent}</h2>
-        {visible.length === 0 ? (
+        {games.length === 0 ? (
           <p className="muted">{t.analysisEmpty}</p>
         ) : (
           <div className="stats-game-list">
-            {visible.map((game) => (
+            {games.map((game) => (
               <GameHistoryItem
                 key={game.id}
                 game={game}

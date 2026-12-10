@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useMemo, useState } from "react";
 import { GameType, Language } from "../types";
 import { signed, translations } from "../lib/i18n";
 import { Contract } from "../game/types";
-import { StatsMode, StatsTotals, emptyTotals, gameHistoryStore, useStoredGames } from "../persistence";
+import { StatsMode, StatsTotals, emptyTotals, gameHistoryStore, useGameSummaries, useRecentGames } from "../persistence";
 import GameHistoryItem, { VISIBLE_GAMES } from "./GameHistoryItem";
 import { BotIcon, ChartColumnIcon, UsersIcon } from "./icons";
 
@@ -51,7 +51,9 @@ export default function StatsScreen({ language }: StatsScreenProps) {
   const t = translations[language];
   const [filter, setFilter] = useState<Filter>("all");
   const [totals, setTotals] = useState<StatsTotals>(emptyTotals);
-  const games = useStoredGames();
+  // Aggregates read the small per-game summaries; only the listed games are read in full.
+  const summaries = useGameSummaries();
+  const visible = useRecentGames(VISIBLE_GAMES, filter === "all" ? undefined : filter);
 
   useEffect(() => {
     let active = true;
@@ -66,10 +68,12 @@ export default function StatsScreen({ language }: StatsScreenProps) {
   const lost = Math.max(0, played - won);
 
   // Every derived figure below reads from this; the visible list is capped separately.
-  const filtered = useMemo(() => games.filter((game) => filter === "all" || game.mode === filter), [games, filter]);
-  const visible = filtered.slice(0, VISIBLE_GAMES);
+  const filtered = useMemo(
+    () => summaries.filter((game) => filter === "all" || game.mode === filter),
+    [summaries, filter],
+  );
 
-  const roundsPlayed = useMemo(() => filtered.reduce((sum, game) => sum + game.rounds.length, 0), [filtered]);
+  const roundsPlayed = useMemo(() => filtered.reduce((sum, game) => sum + game.roundCount, 0), [filtered]);
   const pointsBalance = useMemo(
     () => filtered.reduce((sum, game) => sum + (game.finalScores[game.localPlayerId] ?? 0), 0),
     [filtered],
@@ -84,12 +88,11 @@ export default function StatsScreen({ language }: StatsScreenProps) {
       TOUT: { played: 0, won: 0, points: 0 },
     };
     for (const game of filtered) {
-      for (const round of game.rounds) {
-        if (round.contract?.declarerId !== game.localPlayerId) continue;
+      for (const round of game.declared) {
         const family = contractFamily(round.contract);
         stats[family].played += 1;
-        if (round.result.declarerWon) stats[family].won += 1;
-        stats[family].points += round.result.declarerPoints;
+        if (round.won) stats[family].won += 1;
+        stats[family].points += round.points;
       }
     }
     return stats;

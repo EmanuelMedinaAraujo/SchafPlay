@@ -49,6 +49,49 @@ export interface GameRecord {
   rounds: RoundRecord[];
 }
 
+/** A round the local player declared, as the stats' per-contract table needs it. */
+export interface DeclaredRoundSummary {
+  contract: Contract;
+  won: boolean;
+  /** The declarer side's card points (Augen). */
+  points: number;
+}
+
+/**
+ * The few fields of a GameRecord the stats aggregate over, stored next to it
+ * (~1/60 of its size): the stats screen reads every stored game, and reading
+ * full records with their trick logs took seconds on a phone at the cap.
+ */
+export interface GameSummary {
+  id: string;
+  finishedAt: string;
+  mode: StatsMode;
+  localPlayerId: SeatId;
+  finalScores: Record<string, number>;
+  won: boolean;
+  roundCount: number;
+  /** Rounds the local player declared, in play order. */
+  declared: DeclaredRoundSummary[];
+}
+
+export function summarizeGame(game: GameRecord): GameSummary {
+  const declared: DeclaredRoundSummary[] = [];
+  for (const round of game.rounds) {
+    if (round.contract?.declarerId !== game.localPlayerId) continue;
+    declared.push({ contract: round.contract, won: round.result.declarerWon, points: round.result.declarerPoints });
+  }
+  return {
+    id: game.id,
+    finishedAt: game.finishedAt,
+    mode: game.mode,
+    localPlayerId: game.localPlayerId,
+    finalScores: game.finalScores,
+    won: game.won,
+    roundCount: game.rounds.length,
+    declared,
+  };
+}
+
 /** Lifetime counters — incremented at record time, never pruned. */
 export interface StatsTotals {
   played: number;
@@ -67,6 +110,10 @@ export interface GameHistoryStore {
   loadTotals(): Promise<StatsTotals>;
   /** All stored games, newest first; empty when storage is unavailable. */
   loadGames(): Promise<GameRecord[]>;
+  /** The newest `limit` games (of one mode, if given), newest first; empty when storage is unavailable. */
+  loadRecentGames(limit: number, mode?: StatsMode): Promise<GameRecord[]>;
+  /** A summary of every stored game, newest first; empty when storage is unavailable. */
+  loadSummaries(): Promise<GameSummary[]>;
 }
 
 export function emptyTotals(): StatsTotals {
