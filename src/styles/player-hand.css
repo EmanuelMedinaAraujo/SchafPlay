@@ -79,10 +79,10 @@
 }
 
 .player-hand-avatar {
+  --ring-border: 3px;
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  overflow: hidden;
   border: 3px solid var(--line);
   background: var(--navy);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
@@ -94,11 +94,7 @@
   height: 100%;
   object-fit: cover;
   display: block;
-}
-
-.player-hand-avatar.active {
-  border-color: var(--red-2);
-  animation: avatar-pulse 1.5s ease-in-out infinite;
+  border-radius: 50%; /* see .seat-avatar-img */
 }
 
 /* Phone layouts are height-constrained — shrink or drop the picture there. */
@@ -106,6 +102,7 @@ html.compact .player-hand-avatar {
   width: 40px;
   height: 40px;
   border-width: 2px;
+  --ring-border: 2px;
 }
 
 html.compact .player-hand-me {
@@ -117,10 +114,8 @@ html.compact .player-hand-me {
   white-space: nowrap;
 }
 
-.player-hand-name.active {
-  border-color: var(--red-2);
-  animation: avatar-pulse 1.5s ease-in-out infinite;
-}
+/* .player-hand-avatar.active and .player-hand-name.active: see the turn
+   indicator in seats.css. */
 
 /* min-height keeps !important: the later pointer:coarse 44px touch-target
    rule in responsive.css would otherwise win. */

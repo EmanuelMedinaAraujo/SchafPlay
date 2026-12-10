@@ -64,7 +64,11 @@ export default function GameBoard({
   // Rotate seats so that I always sit at the bottom of the table.
   const seatAt = (offset: number) => state.players[(myIdx + offset) % 4];
   const me = seatAt(0);
-  const activePlayer = state.players[state.activePlayerIdx];
+  // Only bidding and play have a player to act; the round-over and
+  // list-over screens show no turn indicator (whose pulse would otherwise
+  // keep animating under the overlay).
+  const hasTurn = state.status === "BIDDING" || state.status === "PLAYING";
+  const activePlayer = hasTurn ? state.players[state.activePlayerIdx] : undefined;
   const isMyTurn = activePlayer?.id === myPlayerId && !state.collecting;
 
   function playCard(cardId: string) {
