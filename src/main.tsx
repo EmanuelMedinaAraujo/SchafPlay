@@ -25,14 +25,18 @@ if ('serviceWorker' in navigator) {
       window.location.reload();
     });
 
-    // Module scripts run deferred, so the document is already parsed here.
-    navigator.serviceWorker.getRegistration().then((existing) => {
-      // Already installed — stay offline; updates go through checkForUpdate().
-      if (existing) return;
-      navigator.serviceWorker.register(swUrl)
-        .then((reg) => console.log('[SW] Registered with scope:', reg.scope))
-        .catch((err) => console.error('[SW] Registration failed:', err));
-    });
+    const registerOnce = () =>
+      navigator.serviceWorker.getRegistration().then((existing) => {
+        // Already installed — stay offline; updates go through checkForUpdate().
+        if (existing) return;
+        navigator.serviceWorker.register(swUrl)
+          .then((reg) => console.log('[SW] Registered with scope:', reg.scope))
+          .catch((err) => console.error('[SW] Registration failed:', err));
+      });
+    // Wait for the page to finish loading so the first install's precache
+    // download doesn't compete with the first paint for bandwidth.
+    if (document.readyState === 'complete') registerOnce();
+    else window.addEventListener('load', registerOnce, { once: true });
   } else {
     // Dev: unregister leftover service workers so they can't serve stale
     // assets, then reload once (guarded against a reload loop).
