@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
-import { GameRecord } from "./GameHistoryStore";
+import { GameRecord, GameSummary, StatsMode } from "./GameHistoryStore";
 import { gameHistoryStore } from "./store";
 
-/** Stored games, newest first. History can't change while a screen is mounted, so one read is enough. */
-export function useStoredGames(): GameRecord[] {
-  const [games, setGames] = useState<GameRecord[]>([]);
+/** One read of the store per mount (and per change of `key`): history can't change while a screen is open. */
+function useStoreRead<T>(load: () => Promise<T>, initial: T, key: string): T {
+  const [value, setValue] = useState<T>(initial);
   useEffect(() => {
     let active = true;
-    gameHistoryStore.loadGames().then((value) => active && setGames(value));
+    load().then((result) => active && setValue(result));
     return () => {
       active = false;
     };
-  }, []);
-  return games;
+    // `load` is a fresh closure every render; `key` names what it reads.
+  }, [key]);
+  return value;
+}
+
+/** The newest `limit` stored games (of one mode, if given), newest first. */
+export function useRecentGames(limit: number, mode?: StatsMode): GameRecord[] {
+  return useStoreRead(() => gameHistoryStore.loadRecentGames(limit, mode), [], `${limit}:${mode ?? "all"}`);
+}
+
+/** A summary of every stored game, newest first. */
+export function useGameSummaries(): GameSummary[] {
+  return useStoreRead(() => gameHistoryStore.loadSummaries(), [], "summaries");
 }

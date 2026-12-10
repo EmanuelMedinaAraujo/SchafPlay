@@ -14,16 +14,16 @@
   },
   "dependencies": {
     "jsqr": "^1.4.0",
-    "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "preact": "^10.29.8"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.17",
     "@playwright/test": "^1.61.1",
+    "@preact/preset-vite": "^2.10.6",
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-basic-ssl": "^2.3.0",
-    "@vitejs/plugin-react": "^6.0.3",
     "typescript": "~7.0.2",
     "vite": "^8.3.5"
   }

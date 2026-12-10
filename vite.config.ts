@@ -1,7 +1,8 @@
-import react from '@vitejs/plugin-react';
+import preact from '@preact/preset-vite';
 import path from 'path';
 import {defineConfig} from 'vite';
 import fs from 'fs';
+import crypto from 'crypto';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 
 const IMAGE = /\.(png|jpe?g|webp|svg|gif)$/i;
@@ -21,26 +22,42 @@ export default defineConfig(({ command }) => {
   // `vite --host` (npm run dev:network) serves the LAN over self-signed HTTPS,
   // which camera access on other devices requires; basicSsl enables it.
   const network = process.argv.includes('--host');
+  // The resolved output directory, so `--outDir` builds patch their own sw.js.
+  let outDir = path.resolve(import.meta.dirname, 'dist');
 
   return {
     base,
     plugins: [
-      react(),
+      // Preact (via preact/compat aliases for every `react` / `react-dom`
+      // import) instead of React DOM: the same component API at a fraction
+      // of the size, which roughly halves the JS parsed at startup.
+      preact(),
       network ? basicSsl() : false,
       {
         name: 'sw-version-injector',
         // closeBundle also fires when the dev server shuts down.
         apply: 'build',
+        configResolved(config) {
+          outDir = path.resolve(config.root, config.build.outDir);
+        },
         closeBundle() {
-          const dist = path.resolve(__dirname, 'dist');
+          const dist = outDir;
           // A failed build may leave no dist/ — don't mask its real error.
           if (!fs.existsSync(path.join(dist, 'sw.js'))) return;
-          /** Base-prefixed URLs of the files in a dist/ subdirectory. */
+          /** Base-prefixed URLs of the files in a dist/ subdirectory. Files
+           * from public/ keep their name across deploys, so they get a
+           * content-hash `?v=` query: the worker then copies unchanged ones
+           * from the previous cache instead of downloading them again. */
           const listFiles = (dir: string, filter?: RegExp) =>
             fs
               .readdirSync(path.join(dist, dir))
               .filter((file) => !filter || filter.test(file))
-              .map((file) => `${base}${dir ? `${dir}/` : ''}${file}`);
+              .map((file) => {
+                const url = `${base}${dir ? `${dir}/` : ''}${file}`;
+                if (dir === 'assets') return url; // already hash-named by Vite
+                const hash = crypto.createHash('sha256').update(fs.readFileSync(path.join(dist, dir, file))).digest('hex');
+                return `${url}?v=${hash.slice(0, 8)}`;
+              });
 
           // Precache every built asset so the PWA is fully usable offline,
           // plus the static images copied from public/ (cards, preset

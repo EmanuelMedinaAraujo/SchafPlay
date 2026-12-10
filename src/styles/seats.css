@@ -24,10 +24,11 @@
 }
 
 .seat-avatar-container {
+  --ring-border: 4px;
+  position: relative;
   width: 140px;
   height: 140px;
   border-radius: 50%;
-  overflow: hidden;
   border: 4px solid var(--line);
   background: var(--navy);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
@@ -35,24 +36,45 @@
 }
 
 .seat-avatar-img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Clipped here rather than by overflow on the container, which would
+     clip the turn ring drawn on the container's ::after. */
+  border-radius: 50%;
 }
 
-/* The active seat's avatar circle pulses as the turn indicator */
-.seat.active .seat-avatar-container {
+/* Turn indicator (seat avatars, and the own avatar and name plate in
+   player-hand.css): a static red ring plus a glow drawn once on ::after
+   whose opacity pulses. Opacity animates on the compositor; animating
+   box-shadow itself repainted the whole table every frame for the entire
+   game. --ring-border is the element's border width, so the glow starts at
+   its outer edge. */
+.seat.active .seat-avatar-container,
+.player-hand-avatar.active,
+.player-hand-name.active {
+  position: relative;
   border-color: var(--red-2);
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.seat.active .seat-avatar-container::after,
+.player-hand-avatar.active::after,
+.player-hand-name.active::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--ring-border, 1px));
+  border-radius: inherit;
+  box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.75), 0 0 20px rgba(239, 68, 68, 0.6);
+  opacity: 0;
+  pointer-events: none;
   animation: avatar-pulse 1.5s ease-in-out infinite;
 }
 
 @keyframes avatar-pulse {
-  0%,
-  100% {
-    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35), 0 4px 12px rgba(0, 0, 0, 0.4);
-  }
   50% {
-    box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.75), 0 0 20px rgba(239, 68, 68, 0.6);
+    opacity: 1;
   }
 }
 
@@ -177,4 +199,5 @@ html.narrow .seat-avatar-container {
   width: 64px;
   height: 64px;
   border-width: 2px;
+  --ring-border: 2px;
 }

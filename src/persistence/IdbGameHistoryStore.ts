@@ -2,21 +2,26 @@ import {
   emptyTotals,
   GameHistoryStore,
   GameRecord,
+  GameSummary,
+  StatsMode,
   StatsTotals,
+  summarizeGame,
 } from "./GameHistoryStore";
 import { openDB, promisifyRequest, txDone } from "./idb";
 
 const DB_NAME = "schafplay";
 /** Bump + add an onupgradeneeded branch whenever the stored schema changes. */
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const GAMES_STORE = "games";
 const TOTALS_STORE = "totals";
+/** v2: one GameSummary per game, same key, written in the same transaction. */
+const SUMMARIES_STORE = "summaries";
 /** Single fixed key for the one lifetime-totals record. */
 const TOTALS_KEY = "totals";
 /** At most this many game records are kept (newest first). All retain full round detail. */
 const MAX_GAMES = 2000;
 
-function upgrade(db: IDBDatabase, _oldVersion: number): void {
+function upgrade(db: IDBDatabase, _oldVersion: number, tx: IDBTransaction): void {
   if (!db.objectStoreNames.contains(GAMES_STORE)) {
     const games = db.createObjectStore(GAMES_STORE, { keyPath: "id" });
     // Indexes for the analysis view (#16): by date, by mode, by participant.
@@ -27,6 +32,38 @@ function upgrade(db: IDBDatabase, _oldVersion: number): void {
   if (!db.objectStoreNames.contains(TOTALS_STORE)) {
     db.createObjectStore(TOTALS_STORE);
   }
+  if (!db.objectStoreNames.contains(SUMMARIES_STORE)) {
+    const summaries = db.createObjectStore(SUMMARIES_STORE, { keyPath: "id" });
+    summaries.createIndex("finishedAt", "finishedAt");
+    // Backfill from the games stored so far (v1). Additive only: the games
+    // store is read, never changed. The open resolves once this completes.
+    const cursorReq = tx.objectStore(GAMES_STORE).openCursor();
+    cursorReq.onsuccess = () => {
+      const cursor = cursorReq.result;
+      if (!cursor) return;
+      summaries.put(summarizeGame(cursor.value as GameRecord));
+      cursor.continue();
+    };
+  }
+}
+
+/** Walk `index` newest first, collecting up to `limit` values that pass `accept`. */
+function collectNewest<T>(index: IDBIndex, limit: number, accept: (value: T) => boolean = () => true): Promise<T[]> {
+  return new Promise((resolve, reject) => {
+    const found: T[] = [];
+    const cursorReq = index.openCursor(null, "prev");
+    cursorReq.onsuccess = () => {
+      const cursor = cursorReq.result;
+      if (!cursor || found.length >= limit) {
+        resolve(found);
+        return;
+      }
+      const value = cursor.value as T;
+      if (accept(value)) found.push(value);
+      cursor.continue();
+    };
+    cursorReq.onerror = () => reject(cursorReq.error ?? new Error("cursor failed"));
+  });
 }
 
 interface StoredTotals extends StatsTotals {
@@ -70,11 +107,13 @@ export class IdbGameHistoryStore implements GameHistoryStore {
     const db = await this.db();
     const game: GameRecord = { ...record, id: newId(), finishedAt: new Date().toISOString() };
 
-    const tx = db.transaction([GAMES_STORE, TOTALS_STORE], "readwrite");
+    const tx = db.transaction([GAMES_STORE, TOTALS_STORE, SUMMARIES_STORE], "readwrite");
     const games = tx.objectStore(GAMES_STORE);
     const totalsStore = tx.objectStore(TOTALS_STORE);
+    const summaries = tx.objectStore(SUMMARIES_STORE);
 
     games.add(game);
+    summaries.add(summarizeGame(game));
 
     const existing = (await promisifyRequest(totalsStore.get(TOTALS_KEY) as IDBRequest<StoredTotals | undefined>)) ?? {
       key: TOTALS_KEY,
@@ -103,6 +142,7 @@ export class IdbGameHistoryStore implements GameHistoryStore {
             resolve();
             return;
           }
+          summaries.delete(cursor.primaryKey);
           cursor.delete();
           toDelete -= 1;
           cursor.continue();
@@ -136,6 +176,27 @@ export class IdbGameHistoryStore implements GameHistoryStore {
       const all = await promisifyRequest(tx.objectStore(GAMES_STORE).getAll() as IDBRequest<GameRecord[]>);
       // Newest first.
       return all.sort((a, b) => (a.finishedAt < b.finishedAt ? 1 : a.finishedAt > b.finishedAt ? -1 : 0));
+    } catch {
+      return [];
+    }
+  }
+
+  async loadRecentGames(limit: number, mode?: StatsMode): Promise<GameRecord[]> {
+    try {
+      const db = await this.db();
+      const index = db.transaction(GAMES_STORE, "readonly").objectStore(GAMES_STORE).index("finishedAt");
+      return await collectNewest<GameRecord>(index, limit, (game) => !mode || game.mode === mode);
+    } catch {
+      return [];
+    }
+  }
+
+  async loadSummaries(): Promise<GameSummary[]> {
+    try {
+      const db = await this.db();
+      const index = db.transaction(SUMMARIES_STORE, "readonly").objectStore(SUMMARIES_STORE).index("finishedAt");
+      // getAll on the index returns oldest first.
+      return (await promisifyRequest(index.getAll() as IDBRequest<GameSummary[]>)).reverse();
     } catch {
       return [];
     }

@@ -127,4 +127,4 @@ The statistics page (chart icon in the header) shows how many matches you have p
 
 ## Tech stack
 
-React 19 · TypeScript · Vite · Vanilla CSS · WebRTC
+Preact (React API via preact/compat) · TypeScript · Vite · Vanilla CSS · WebRTC

@@ -32,12 +32,51 @@ function fetchWithTimeout(request, timeoutMs) {
     });
 }
 
+// Entries whose content can never change under the same URL: Vite's
+// hash-named build output, and public files the build stamps with a
+// content-hash `?v=` query. Everything else (index.html, the base URL,
+// manifest.json) is always refetched.
+function isImmutable(url) {
+  return url.startsWith(BASE + 'assets/') || url.includes('?v=');
+}
+
+/** Look up `url` (exact key, query included) in the caches of earlier versions. */
+async function matchPrevious(url) {
+  const keys = (await caches.keys()).filter((key) => key !== CACHE_NAME);
+  for (const key of keys) {
+    const hit = await (await caches.open(key)).match(url, { ignoreVary: true });
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 self.addEventListener('install', (event) => {
+  // Incremental precache: an update copies every unchanged immutable entry
+  // from the previous cache and downloads only what changed, instead of
+  // refetching the whole app (~1 MB+) on every deploy. Immutable entries
+  // missing from the old caches go through the HTTP cache (the page has
+  // usually just loaded them); mutable ones bypass it.
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      const requests = PRECACHE.map((url) => new Request(url, { cache: 'reload' }));
-      return cache.addAll(requests);
-    })
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        await Promise.all(
+          PRECACHE.map(async (url) => {
+            const immutable = isImmutable(url);
+            const previous = immutable ? await matchPrevious(url) : undefined;
+            if (previous) return cache.put(url, previous);
+            const response = await fetch(new Request(url, { cache: immutable ? 'default' : 'reload' }));
+            if (!response.ok) throw new Error(`[SW] Precache of ${url} failed: ${response.status}`);
+            return cache.put(url, response);
+          })
+        );
+      } catch (err) {
+        // Like cache.addAll(): all or nothing, so a failed install never
+        // leaves a half-filled cache behind for the next attempt.
+        await caches.delete(CACHE_NAME);
+        throw err;
+      }
+    })()
   );
   // #61: don't skipWaiting() here — wait for the page to post SKIP_WAITING
   // (via checkForUpdate) so updates only apply on explicit user action.
