@@ -1,4 +1,4 @@
-import react from '@vitejs/plugin-react';
+import preact from '@preact/preset-vite';
 import path from 'path';
 import {defineConfig} from 'vite';
 import fs from 'fs';
@@ -28,7 +28,10 @@ export default defineConfig(({ command }) => {
   return {
     base,
     plugins: [
-      react(),
+      // Preact (via preact/compat aliases for every `react` / `react-dom`
+      // import) instead of React DOM: the same component API at a fraction
+      // of the size, which roughly halves the JS parsed at startup.
+      preact(),
       network ? basicSsl() : false,
       {
         name: 'sw-version-injector',
