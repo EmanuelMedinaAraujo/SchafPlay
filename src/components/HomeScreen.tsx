@@ -1,12 +1,11 @@
-import { CSSProperties, useState } from "react";
+import { CSSProperties, Suspense, useState } from "react";
 import { RemoteSeatId } from "../game/types";
 import { HumanCount, LobbySeat } from "../session/HostSession";
 import { Transport, TransportState } from "../net/Transport";
 import { Language } from "../types";
 import { GameMode, ROUND_OPTIONS } from "../lib/settings";
 import { translations } from "../lib/i18n";
-import PairingPanel from "./PairingPanel";
-import HostLobby from "./HostLobby";
+import { HostLobby, PairingPanel } from "./lazyScreens";
 
 interface HomeScreenProps {
   language: Language;
@@ -165,16 +164,20 @@ export default function HomeScreen(props: HomeScreenProps) {
               >
                 {[2, 3, 4].map((count) => <option key={count} value={count}>{count}</option>)}
               </select>
-              <HostLobby key={props.humanCount} language={props.language} count={props.humanCount} seats={props.hostSeats} onPeer={props.onHostPeer} />
+              <Suspense fallback={null}>
+                <HostLobby key={props.humanCount} language={props.language} count={props.humanCount} seats={props.hostSeats} onPeer={props.onHostPeer} />
+              </Suspense>
             </>
           ) : (
-            <PairingPanel
-              language={props.language}
-              mode="join"
-              connectionState={props.connectionState}
-              onPeer={props.onGuestPeer}
-              initialInvite={props.initialInvite}
-            />
+            <Suspense fallback={null}>
+              <PairingPanel
+                language={props.language}
+                mode="join"
+                connectionState={props.connectionState}
+                onPeer={props.onGuestPeer}
+                initialInvite={props.initialInvite}
+              />
+            </Suspense>
           )}
         </section>
       </div>

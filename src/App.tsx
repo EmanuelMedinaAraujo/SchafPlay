@@ -1,12 +1,15 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useState } from "react";
 import GameBoard from "./components/GameBoard";
 import HomeScreen from "./components/HomeScreen";
-import PairingPanel from "./components/PairingPanel";
-import HostLobby from "./components/HostLobby";
-import RulesModal from "./components/RulesModal";
-import SettingsScreen from "./components/SettingsScreen";
-import StatsScreen from "./components/StatsScreen";
-import AnalysisScreen from "./components/AnalysisScreen";
+import {
+  AnalysisScreen,
+  HostLobby,
+  PairingPanel,
+  prefetchScreens,
+  RulesModal,
+  SettingsScreen,
+  StatsScreen,
+} from "./components/lazyScreens";
 import { OVERLAY_ROOT_ID } from "./components/OverlayPortal";
 import { HumanCount } from "./session/HostSession";
 import { useGameSession } from "./session/useGameSession";
@@ -43,6 +46,10 @@ export default function App() {
     setScreen("game");
   } });
   const { gameState, connectionState, role, myPlayerId } = session;
+
+  // The secondary screens are split out of the startup chunk; fetch them
+  // once the app is idle so opening one never waits.
+  useEffect(prefetchScreens, []);
 
   // Strip the fragment so a reload doesn't re-trigger a stale invite.
   useEffect(() => {
@@ -174,11 +181,17 @@ export default function App() {
           onDevSkipRound={role === "host" || role === "solo" ? session.devSkipRound : undefined}
         />
       ) : screen === "stats" ? (
-        <StatsScreen language={language} />
+        <Suspense fallback={null}>
+          <StatsScreen language={language} />
+        </Suspense>
       ) : screen === "analysis" ? (
-        <AnalysisScreen language={language} onReplayActiveChange={setReplayActive} />
+        <Suspense fallback={null}>
+          <AnalysisScreen language={language} onReplayActiveChange={setReplayActive} />
+        </Suspense>
       ) : screen === "settings" ? (
-        <SettingsScreen settings={settings} onChange={updateSetting} />
+        <Suspense fallback={null}>
+          <SettingsScreen settings={settings} onChange={updateSetting} />
+        </Suspense>
       ) : (
         <HomeScreen
           language={language}
@@ -208,14 +221,18 @@ export default function App() {
             {role === "host" ? (
               <>
                 <p className="muted">{t.reconnectHint}</p>
-                <HostLobby language={language} count={humanCount} seats={session.hostSeats} onPeer={session.attachHostPeer} />
+                <Suspense fallback={null}>
+                  <HostLobby language={language} count={humanCount} seats={session.hostSeats} onPeer={session.attachHostPeer} />
+                </Suspense>
               </>
             ) : connectionState === "connected" ? (
               <p className="muted" role="status">{t.waitingForReconnect}</p>
             ) : (
               <>
                 <p className="muted">{t.reconnectGuestHint}</p>
-                <PairingPanel language={language} mode="join" connectionState={connectionState} onPeer={session.attachGuestPeer} />
+                <Suspense fallback={null}>
+                  <PairingPanel language={language} mode="join" connectionState={connectionState} onPeer={session.attachGuestPeer} />
+                </Suspense>
               </>
             )}
             <button className="secondary-button" onClick={quitGame} type="button">
@@ -225,7 +242,11 @@ export default function App() {
         </div>
       )}
 
-      <RulesModal isOpen={rulesOpen} onClose={() => setRulesOpen(false)} language={language} />
+      {rulesOpen && (
+        <Suspense fallback={null}>
+          <RulesModal isOpen onClose={() => setRulesOpen(false)} language={language} />
+        </Suspense>
+      )}
 
       {/* Fixed overlays portal here (see OverlayPortal); last, so they stack on top. */}
       <div id={OVERLAY_ROOT_ID} />
