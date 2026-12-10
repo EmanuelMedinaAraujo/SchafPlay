@@ -22,12 +22,13 @@ want the set to feel like one family — just keep the file names.
 ## Specification
 
 - **Format:** JPEG (`.jpg`). Keep the exact file names above, all lowercase.
-- **Size:** square, **512 × 512 px** is plenty (the biggest on-screen use is
-  ~140 px, so 512 covers high-DPI screens). 1024 × 1024 is fine too.
-- **File size:** please aim for **≤ 120 kB each** (JPEG quality ~85). The whole
-  app is precached for offline play, so every kilobyte here is downloaded by
-  every player. The three current files are ~570 kB each, which is why smaller
-  re-exports would be very welcome.
+- **Size:** square, **384 × 384 px** (the biggest on-screen use is ~140 px,
+  so 384 covers 2× screens). Larger sources only cost download and decode
+  memory, so please downscale before committing.
+- **File size:** aim for **≤ 30 kB each** (JPEG quality ~80, progressive,
+  metadata stripped). The whole app is precached for offline play, so every
+  kilobyte here is downloaded by every player. For example:
+  `magick in.jpg -resize 384x384 -strip -quality 80 -interlace JPEG out.jpg`
 - **Background:** solid/subtle dark navy, matching the current artwork
   (`#0F2340`, roughly). No transparency — JPEG has none.
 - **Composition:** head-and-shoulders bust, centred, subject filling roughly
