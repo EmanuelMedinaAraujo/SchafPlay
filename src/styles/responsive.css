@@ -125,7 +125,7 @@ html.compact .trick-area {
 /* Float the bidding dialog over the table so the hand stays visible. */
 html.compact .bidding-panel {
   position: fixed;
-  top: 44%;
+  top: 40%;
   left: 50%;
   translate: -50% -50%;
   z-index: 30;
