@@ -1,18 +1,20 @@
 import { Locator } from "@playwright/test";
 import { bootHome, de, startSolo } from "./helpers/fixtures";
 import { alwaysWillPolicy, findSeed } from "./helpers/simulate";
-import { performBids, playCardInTurn } from "./helpers/ui";
+import { performBids, playCardInTurn, skipRounds } from "./helpers/ui";
 import { expect, test } from "./helpers/test";
 
 /** What makes a surface read as the order slip: its paper, ink and title hand. */
-const look = (slip: Locator) =>
-  slip.evaluate((el) => {
+const look = async (slip: Locator) => {
+  await expect(slip).toBeVisible();
+  return slip.evaluate((el) => {
     const { backgroundColor, backgroundImage, color } = getComputedStyle(el);
     const title = el.querySelector("h2");
     return { backgroundColor, backgroundImage, color, titleFont: title && getComputedStyle(title).fontFamily };
   });
+};
 
-test("every in-game dialog is the same order slip as on the home screen", async ({ page }) => {
+test("every dialog of a game is the same order slip as on the home screen", async ({ page }) => {
   await bootHome(page);
   const home = await look(page.locator(".wh-note"));
 
@@ -40,20 +42,43 @@ test("every in-game dialog is the same order slip as on the home screen", async 
   expect(await look(page.locator(".round-cards-panel"))).toEqual({ ...home, titleFont: null });
 });
 
-test("the declaration dialog fits the smallest phone without scrolling", async ({ page }) => {
-  await page.setViewportSize({ width: 568, height: 320 });
-  // The tallest case: a standing bid to show, and "Doch weiter" on offer.
-  const { seed } = findSeed(
-    ([round]) => round.bids.length >= 2 && round.contract?.type === "WENZ" && round.contract.declarerId !== "p1",
-    { totalRounds: 4, policy: alwaysWillPolicy },
-  );
-  await startSolo(page, { seed, rounds: 4 });
-  await performBids(page, [{ seat: "p1", kind: "will", will: true }]);
-  await page.locator(".tout-toggle").click(); // the longest labels
-  await expect(page.getByRole("button", { name: de.retreat, exact: true })).toBeInViewport({ ratio: 1 });
-  const box = (await page.locator(".bidding-panel").boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x + box.width).toBeLessThanOrEqual(568);
-  expect(box.y + box.height).toBeLessThanOrEqual(320);
+test("the reconnect dialog and the final standings are the same order slip", async ({ page, pair }) => {
+  await bootHome(page);
+  const home = await look(page.locator(".wh-note"));
+
+  // 20 unbroken characters, the longest name there is: it must stay on the paper.
+  await page.setViewportSize({ width: 667, height: 375 });
+  await startSolo(page, { seed: 5, rounds: 4, name: "Oberbuchwieserhofbau" });
+  await skipRounds(page, 4);
+  expect(await look(page.locator(".list-over"))).toEqual(home);
+  const overlay = page.locator(".round-over-overlay");
+  expect(await overlay.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+  const { host, guest } = await pair({ seed: 3 });
+  await guest.context().close();
+  const reconnect = host.locator(".reconnect-panel");
+  await expect(reconnect).toBeVisible({ timeout: 20_000 });
+  expect(await look(reconnect)).toEqual(home);
+});
+
+test.describe("on a touch screen", () => {
+  // Touch targets are taller (responsive.css), so this is the tightest fit.
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 568, height: 320 } });
+
+  test("the declaration dialog fits the smallest phone without scrolling", async ({ page }) => {
+    // The tallest case: a standing bid to show, and "Doch weiter" on offer.
+    const { seed } = findSeed(
+      ([round]) => round.bids.length >= 2 && round.contract?.type === "WENZ" && round.contract.declarerId !== "p1",
+      { totalRounds: 4, policy: alwaysWillPolicy },
+    );
+    await startSolo(page, { seed, rounds: 4 });
+    await performBids(page, [{ seat: "p1", kind: "will", will: true }]);
+    await page.locator(".tout-toggle").click(); // the longest labels
+    await expect(page.getByRole("button", { name: de.retreat, exact: true })).toBeInViewport({ ratio: 1 });
+    const box = (await page.locator(".bidding-panel").boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(568);
+    expect(box.y + box.height).toBeLessThanOrEqual(320);
+  });
 });

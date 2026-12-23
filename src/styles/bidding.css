@@ -68,8 +68,12 @@
   cursor: pointer;
 }
 
-.bid-grid button:not(:disabled):hover {
-  border-color: var(--red-2);
+/* Not on touch, where hover would stick to the bid that appears under the
+   finger after the will phase and make it look chosen. */
+@media (hover: hover) {
+  .wh-note .bid-grid button:not(:disabled):hover {
+    border-color: var(--red-2);
+  }
 }
 
 .tout-toggle {

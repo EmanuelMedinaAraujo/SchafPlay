@@ -29,15 +29,6 @@ html.rotated .rules-modal-container {
   max-height: calc(100dvw - 36px);
 }
 
-.rules-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 12px;
-}
-
 .rules-modal-close-btn {
   background: transparent;
   color: var(--text);

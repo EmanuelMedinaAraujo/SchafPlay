@@ -539,6 +539,12 @@ html[data-screen="game"] .wh-note {
   color: #b3261e;
 }
 
+/* The signs' own outline is decoration; keyboard focus needs its own ring. */
+.wh-note :is(.wh-sign, .primary-button):focus-visible {
+  outline: 3px solid var(--wh-ink);
+  outline-offset: 3px;
+}
+
 /* ---------- Compact / narrow ---------- */
 
 html.compact .home-screen .wh-mats .wh-mat-btn {

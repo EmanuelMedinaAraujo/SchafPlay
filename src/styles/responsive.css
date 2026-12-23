@@ -125,11 +125,11 @@ html.compact .trick-area {
 /* Float the bidding dialog over the table so the hand stays visible. */
 html.compact .bidding-panel {
   position: fixed;
-  top: 40%;
+  top: max(40%, 144px); /* half its tallest height: never off the top edge */
   left: 50%;
   translate: -50% -50%;
   z-index: 30;
-  width: min(640px, 94%);
+  width: min(640px, 88%); /* leaves the quit button free on small phones */
   margin-top: 0;
 }
 

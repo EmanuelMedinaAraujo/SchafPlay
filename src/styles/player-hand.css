@@ -30,13 +30,13 @@
 }
 
 /* The Stoß/Retour control sits directly beneath the name, wearing the same
-   dark-blue name-plate design (.seat-name), so it reads as part of the seat. */
+   name-plate design (.seat-name) in red, so it reads as part of the seat. */
 .player-hand-stoss {
   cursor: pointer;
   margin-top: 0;
   padding: 4px 12px;
   background: var(--red);
-  transition: background 0.16s ease, transform 0.16s ease;
+  transition: transform 0.16s ease;
 }
 
 .player-hand-stoss:hover {
@@ -132,7 +132,7 @@ html.compact .player-hand-me {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.16s ease, transform 0.16s ease;
+  transition: transform 0.16s ease;
 }
 
 .last-trick-btn:hover:not(:disabled) {

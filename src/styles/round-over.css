@@ -31,6 +31,7 @@
   font-family: var(--wh-serif);
   font-size: 17px;
   font-weight: 800;
+  overflow-wrap: anywhere; /* it may name a player */
 }
 
 .round-over > .muted {
@@ -56,6 +57,12 @@
 .score-grid div.winner {
   border-color: var(--amber);
   background: #f9e3a6;
+}
+
+.score-grid strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .score-grid .pos {
