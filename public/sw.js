@@ -15,6 +15,19 @@ const PRECACHE = [
   '/manifest.json',
 ];
 
+// The app requests public files without the `?v=` content hash the build adds
+// to their precache entry; this maps each path to its exact cache key.
+const PRECACHE_KEYS = new Map(PRECACHE.map((url) => [url.split('?')[0], url]));
+
+/** Exact-key lookup for precached files. `ignoreSearch` makes Chromium scan
+ * the whole cache on every request (about 10x slower), so it is only the
+ * fallback, for entries cached at runtime. */
+async function matchCached(request) {
+  const key = PRECACHE_KEYS.get(new URL(request.url).pathname);
+  const hit = key && (await caches.match(key, { cacheName: CACHE_NAME, ignoreVary: true }));
+  return hit || caches.match(request, { ignoreVary: true, ignoreSearch: true });
+}
+
 // Fetch with a timeout so a navigation never hangs on a slow/unreachable
 // network. A hand-rolled AbortController rather than AbortSignal.timeout(),
 // which iOS < 16 lacks.
@@ -135,7 +148,7 @@ self.addEventListener('fetch', (event) => {
   if (new URL(request.url).pathname.startsWith(BASE + 'manual/') && request.url.endsWith('.mp4')) return;
 
   event.respondWith(
-    caches.match(request, { ignoreVary: true, ignoreSearch: true }).then((cached) => {
+    matchCached(request).then((cached) => {
       if (cached) return cached;
       return fetch(request).then((response) => {
         // If response is valid, cache it dynamically
