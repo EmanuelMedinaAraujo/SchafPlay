@@ -37,8 +37,8 @@ export default function RoundCardsPopup({ players, tricks, contract, language, o
       className="round-cards-overlay"
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="round-cards-panel">
-        <button onClick={onClose} className="round-cards-close" type="button" aria-label={t.cancel}>
+      <div className="wh-note round-cards-panel">
+        <button onClick={onClose} className="slip-close" type="button" aria-label={t.cancel}>
           <XIcon />
         </button>
         <div className="round-cards-rows">

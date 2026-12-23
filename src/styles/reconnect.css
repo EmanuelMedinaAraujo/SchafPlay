@@ -9,23 +9,20 @@
   /* Clear the notch and home indicator too. */
   padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
     max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
-  background: rgba(5, 5, 8, 0.88);
+  background: var(--wh-scrim);
 }
 
 .reconnect-panel {
   margin: auto;
   width: min(520px, 100%);
-  border: 1px solid rgba(220, 38, 38, 0.4);
-  border-radius: 14px;
-  background: var(--panel);
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
   gap: 10px;
 }
 
-.reconnect-panel h2 {
+.reconnect-panel > .muted {
   margin: 0;
-  color: var(--red-2);
+}
+
+.reconnect-panel .wh-note-title {
+  color: var(--red);
 }
 

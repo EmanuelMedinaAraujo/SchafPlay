@@ -83,6 +83,7 @@
 
 .replay-chip {
   border-radius: 999px;
+  font-family: var(--wh-serif);
   padding: 4px 11px;
   font-size: 12px;
   font-weight: 800;
@@ -90,15 +91,15 @@
 }
 
 .replay-chip.contract {
-  border: 1px solid var(--red-2);
+  border: 1px solid var(--wh-cream);
   background: var(--red);
   color: var(--text);
 }
 
 .replay-chip.round {
   border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--muted);
+  background: var(--wh-wood);
+  color: var(--text);
 }
 
 .replay-progress {
@@ -174,7 +175,7 @@
 }
 
 .replay-seat.declarer .replay-seat-head strong {
-  color: var(--red-2);
+  color: #f6d36b;
 }
 
 .replay-seat-head {
@@ -271,7 +272,7 @@
   place-items: center;
   padding: 3px;
   border-radius: 4px;
-  background: var(--navy);
+  background: var(--blue);
   color: var(--text);
 }
 
@@ -343,7 +344,7 @@
    on `.card-face`, not the wrapper, and repeats its 8px radius — that is the
    element with the card's real bounds, so it traces the card exactly. */
 .replay-trick-slot.winner .card-face {
-  outline: 2px solid var(--green);
+  outline: 2px solid #8fd18a; /* --green is ink for paper, too dark on wood */
   outline-offset: 2px;
   border-radius: 8px;
 }
@@ -374,9 +375,11 @@
   gap: 4px;
 }
 
-.replay-controls button[aria-pressed="true"] {
-  border-color: var(--blue);
-  background: var(--navy);
+.replay-controls .primary-button,
+.replay-screen.replay-screen .replay-controls button[aria-pressed="true"] {
+  background: var(--wh-enamel);
+  color: var(--wh-cream);
+  font-family: var(--wh-serif);
 }
 
 .replay-controls button:disabled {
@@ -390,13 +393,22 @@
   accent-color: var(--red-2);
 }
 
+/* Paper: ink on it, like the panels of the other screens. */
+.replay-bidding,
+.replay-result {
+  --text: var(--wh-ink);
+  --muted: #4a3a20;
+  --line: rgba(70, 60, 40, 0.2);
+  background: var(--panel);
+  color: var(--text);
+}
+
 .replay-bidding {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
+  border-radius: 3px;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45);
 }
 
 .replay-bidding table {
@@ -416,7 +428,7 @@
 .replay-bidding thead {
   position: sticky;
   top: 0;
-  background: var(--panel-2);
+  background: #f1e4c7;
 }
 
 .replay-bidding thead svg {
@@ -424,12 +436,13 @@
 }
 
 .replay-bidding-phase {
-  background: var(--inset);
-  color: var(--muted);
+  color: var(--red);
+  font-family: var(--wh-hand);
+  font-size: 18px;
 }
 
 .replay-bid-suggestion {
-  background: var(--navy);
+  background: rgba(29, 79, 145, 0.14);
 }
 
 /* A single strip rather than a panel — it appears at a round's last card and
@@ -440,8 +453,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 14px;
-  border-top: 1px solid var(--line);
-  padding-top: 6px;
+  border-radius: 3px;
+  padding: 5px 12px;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }

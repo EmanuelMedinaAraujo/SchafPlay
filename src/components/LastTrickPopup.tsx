@@ -2,6 +2,7 @@ import { Contract, Language, Player, Trick } from "../types";
 import { translations } from "../lib/i18n";
 import CardFace from "./CardFace";
 import { XIcon } from "./icons";
+import OrderSlip from "./OrderSlip";
 
 interface LastTrickPopupProps {
   trick: Trick;
@@ -20,13 +21,10 @@ export default function LastTrickPopup({ trick, players, contract, language, onC
       className="rules-modal-overlay last-trick-overlay"
       onClick={(event) => event.target === event.currentTarget && onClose()}
     >
-      <div className="rules-modal-container last-trick-container">
-        <div className="rules-modal-header last-trick-header">
-          <h3>{t.lastTrick}</h3>
-          <button onClick={onClose} className="rules-modal-close-btn" type="button">
-            <XIcon />
-          </button>
-        </div>
+      <OrderSlip className="last-trick" title={t.lastTrick}>
+        <button onClick={onClose} className="slip-close" type="button" aria-label={t.cancel}>
+          <XIcon />
+        </button>
         <div className="last-trick-cards">
           {trick.playedCards.map((played) => {
             const player = players.find((p) => p.id === played.playerId);
@@ -46,7 +44,7 @@ export default function LastTrickPopup({ trick, players, contract, language, onC
             {t.winner}: <strong>{winner.name}</strong>
           </div>
         )}
-      </div>
+      </OrderSlip>
     </div>
   );
 }

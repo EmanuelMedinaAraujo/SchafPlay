@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GameState, GameType, Language, PlayerAction, PlayerActionType, Suit } from "../types";
 import { canOverrideBid, getCallableSuits, isRetreatAllowed } from "../game/rules";
 import { declarationLabel, gameLabel, translations } from "../lib/i18n";
+import OrderSlip from "./OrderSlip";
 
 interface BiddingPanelProps {
   state: GameState;
@@ -21,8 +22,7 @@ export default function BiddingPanel({ state, language, myPlayerId, onAction }: 
 
   if (bidding.phase === "WILL_PHASE") {
     return (
-      <section className="bidding-panel">
-        <h2>{t.willPhaseTitle}</h2>
+      <OrderSlip className="bidding-panel" title={t.willPhaseTitle}>
         <div className="bid-status">
           {state.players.map((player) => {
             const bid = bidding.willBids.find((item) => item.playerId === player.id);
@@ -53,7 +53,7 @@ export default function BiddingPanel({ state, language, myPlayerId, onAction }: 
             </button>
           </div>
         )}
-      </section>
+      </OrderSlip>
     );
   }
 
@@ -75,17 +75,16 @@ export default function BiddingPanel({ state, language, myPlayerId, onAction }: 
   const canDeclare = (type: GameType, isTout = false) => canOverrideBid(high, { type, isTout });
 
   return (
-    <section className="bidding-panel">
-      <h2>{t.declarePhaseTitle}</h2>
+    <OrderSlip className="bidding-panel" title={t.declarePhaseTitle}>
       {high && (
-        <p className="muted">
+        <p className="muted bid-current">
           {t.currentHighBid}: <strong>{declarationLabel(language, high)}</strong>
           {" – "}
           {state.players.find((player) => player.id === bidding.highBid?.playerId)?.name}
         </p>
       )}
       {!isMyTurn && (
-        <p className="muted pulse-soft">
+        <p className="muted bid-current pulse-soft">
           {t.waitingFor} {activeName} …
         </p>
       )}
@@ -128,6 +127,6 @@ export default function BiddingPanel({ state, language, myPlayerId, onAction }: 
           </div>
         </>
       )}
-    </section>
+    </OrderSlip>
   );
 }

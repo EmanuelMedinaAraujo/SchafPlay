@@ -29,7 +29,7 @@
   width: 140px;
   height: 140px;
   border-radius: 50%;
-  border: 4px solid var(--line);
+  border: 4px solid #d9c49a;
   background: var(--navy);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   transition: border-color 0.3s ease, box-shadow 0.3s ease;
@@ -88,21 +88,18 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  font-family: var(--wh-serif);
   font-size: 15px;
   font-weight: 700;
   width: auto;
   max-width: 160px;
-  color: #ffffff; /* White text */
-  background: var(--navy);
-  border: 1px solid var(--line);
+  color: var(--wh-cream);
+  background: var(--wh-enamel);
+  border: 1px solid var(--wh-cream);
   border-radius: 6px;
   padding: 6px 12px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   margin-top: 6px;
-}
-
-.seat-name svg {
-  stroke: #ffffff;
 }
 
 .seat-name strong {
@@ -115,6 +112,7 @@
 .role-badge {
   display: inline-block;
   position: relative;
+  font-family: Inter, sans-serif;
   font-size: 9px;
   font-weight: 800;
   text-transform: uppercase;
@@ -129,13 +127,13 @@
 .role-badge.stoss {
   background: var(--red);
   color: #ffffff;
-  border: 1px solid var(--red-2);
+  border: 1px solid var(--wh-cream);
 }
 
 .role-badge.partner {
-  background: var(--amber);
+  background: #f6d36b;
   color: var(--navy);
-  border: 1px solid #fbbf24;
+  border: 1px solid var(--wh-cream);
 }
 
 /* The declarer badge takes over the table centre as the contract chip flies

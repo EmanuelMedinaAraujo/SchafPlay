@@ -11,37 +11,21 @@
   place-items: center;
   padding: max(10px, env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px))
     max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
-  background: rgba(0, 0, 0, 0.74);
+  background: var(--wh-scrim);
 }
 
-.round-cards-panel {
-  position: relative;
+/* It scrolls if it must, which would clip a pin, so this slip has none. */
+.wh-note.round-cards-panel {
+  display: block;
   width: min(760px, 96%);
   max-height: calc(100dvh - 20px);
   overflow-y: auto;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  padding: 8px 14px;
+  padding: 8px 14px 8px 40px;
 }
 
 /* Forced-landscape: the effective height is the physical width. */
 html.rotated .round-cards-panel {
   max-height: calc(100dvw - 20px);
-}
-
-.round-cards-close {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
 }
 
 .round-cards-rows {
@@ -58,8 +42,9 @@ html.rotated .round-cards-panel {
 
 .round-cards-name {
   flex: 0 0 80px;
-  font-size: 12px;
-  font-weight: 600;
+  font-family: var(--wh-serif);
+  font-size: 13px;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
