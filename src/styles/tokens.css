@@ -8,17 +8,20 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0a0a0f;
-  --panel: #121218;
-  --panel-2: #181820;
-  --line: #2b2b34;
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --red: #dc2626;
-  --red-2: #ef4444;
-  --amber: #f59e0b;
-  --green: #22c55e;
-  --blue: #3b82f6;
+  /* The pub: cream text on wood, colours that read as ink on paper. Paper
+     surfaces redefine --text, --muted and --line locally. */
+  --bg: #4a2a12;
+  --panel: #fbf6e9;
+  --panel-2: rgba(0, 0, 0, 0.05);
+  --line: rgba(244, 234, 210, 0.25);
+  --text: #f4ead2;
+  --muted: rgba(244, 234, 210, 0.75);
+  --red: #b3261e;
+  --red-2: #b3261e;
+  --amber: #b07a12;
+  --green: #2e6b34;
+  --blue: #1d4f91;
+  --hover: rgba(0, 0, 0, 0.06);
   --felt: #14371f;
   --navy: #0f1e3d;
   --inset: #0d0d12;

@@ -10,6 +10,7 @@ import {
   SettingsScreen,
   StatsScreen,
 } from "./components/lazyScreens";
+import OrderSlip from "./components/OrderSlip";
 import { OVERLAY_ROOT_ID } from "./components/OverlayPortal";
 import { HumanCount } from "./session/HostSession";
 import { useGameSession } from "./session/useGameSession";
@@ -126,15 +127,13 @@ export default function App() {
   }
 
   const inGame = screen === "game" && gameState;
-  // The Wirtshaus look (styles/wirtshaus.css) dresses every screen except the
-  // game and the replay; html[data-screen] is its switch. A layout effect, so
-  // the switch lands before the first frame of the new screen is painted.
-  const pubScreen = inGame || inReplay ? null : screen;
+  // html[data-screen] names the screen for the Wirtshaus look
+  // (styles/wirtshaus.css), which dresses all of them. A layout effect, so it
+  // lands before the first frame of the new screen is painted.
+  const pubScreen = inReplay ? "replay" : screen;
 
   useLayoutEffect(() => {
-    const root = document.documentElement;
-    if (pubScreen) root.dataset.screen = pubScreen;
-    else delete root.dataset.screen;
+    document.documentElement.dataset.screen = pubScreen;
   }, [pubScreen]);
 
   // Stays up through "connecting" — it only closes once the peer is back.
@@ -142,11 +141,10 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {pubScreen && (
-        <div className="pub-backdrop" aria-hidden="true">
-          <span className="pub-lamp" />
-        </div>
-      )}
+      {/* No lamp in-game: the table covers it, so it would only cost frames. */}
+      <div className="pub-backdrop" aria-hidden="true">
+        {!inGame && <span className="pub-lamp" />}
+      </div>
 
       {/* The header is hidden in-game to free up vertical space (#26); the
           in-game toolbar carries the contract, round and quit controls. */}
@@ -217,8 +215,7 @@ export default function App() {
 
       {needsReconnect && (
         <div className="reconnect-overlay">
-          <div className="reconnect-panel">
-            <h2>{t.paused}</h2>
+          <OrderSlip className="reconnect-panel" title={t.paused}>
             {role === "host" ? (
               <>
                 <p className="muted">{t.reconnectHint}</p>
@@ -239,7 +236,7 @@ export default function App() {
             <button className="secondary-button" onClick={quitGame} type="button">
               {t.quit}
             </button>
-          </div>
+          </OrderSlip>
         </div>
       )}
 

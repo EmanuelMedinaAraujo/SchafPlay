@@ -164,6 +164,11 @@
   gap: 12px;
 }
 
+/* Light red: the scanner is black, not paper. */
+.qr-scanner-overlay .error-text {
+  color: #ff8a7a;
+}
+
 .qr-scanner-box {
   position: relative;
   width: min(60vw, 60vh);

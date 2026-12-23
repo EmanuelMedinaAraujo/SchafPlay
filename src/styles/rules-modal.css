@@ -1,7 +1,5 @@
 /* ---------- Rules modal ----------
-   The overlay, card, header and close button are shared with the in-game
-   LastTrickPopup, so the Wirtshaus look below is scoped to the manual's own
-   classes and never reaches the game. */
+   The overlay is shared with the in-game LastTrickPopup. */
 
 .rules-modal-overlay {
   position: fixed;
@@ -12,7 +10,7 @@
   /* Clear the notch and home indicator too. */
   padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
     max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
-  background: rgba(0, 0, 0, 0.74);
+  background: var(--wh-scrim);
 }
 
 .rules-modal-container {
@@ -31,15 +29,6 @@ html.rotated .rules-modal-container {
   max-height: calc(100dvw - 36px);
 }
 
-.rules-modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-bottom: 1px solid var(--line);
-  padding-bottom: 12px;
-}
-
 .rules-modal-close-btn {
   background: transparent;
   color: var(--text);
@@ -56,30 +45,23 @@ html.rotated .rules-modal-container {
   cursor: pointer;
 }
 
-/* ---------- Last trick popup (reuses the rules modal frame) ---------- */
+/* ---------- Last trick popup (an order slip on the modal overlay) ---------- */
 
 .rules-modal-overlay.last-trick-overlay {
   z-index: 70;
 }
 
-.rules-modal-container.last-trick-container {
+.last-trick {
   width: min(400px, 92%);
 }
 
-.rules-modal-header.last-trick-header {
-  padding-bottom: 8px;
-}
-
-.last-trick-header h3 {
-  margin: 0;
-}
-
+/* One row, so the slip fits the shortest phone without scrolling. */
 .last-trick-cards {
-  padding: 16px 0;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   justify-items: center;
+  padding: 16px 0 12px;
 }
 
 .last-trick-play {
@@ -87,35 +69,32 @@ html.rotated .rules-modal-container {
   flex-direction: column;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
 }
 
 .last-trick-name {
-  font-size: 12px;
-  font-weight: normal;
-  color: var(--text);
-  text-overflow: ellipsis;
+  max-width: 100%;
   overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 120px;
 }
 
 .last-trick-name.winner {
-  font-weight: bold;
-  color: var(--amber);
+  color: var(--red);
+  font-weight: 700;
 }
 
 .last-trick-winner {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  font-family: var(--wh-hand);
+  font-size: 21px;
+  font-weight: 600;
   text-align: center;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-  font-size: 14px;
 }
 
 /* ---------- Wirtshaus: the pub's menu card ---------- */
-
-.manual-overlay {
-  background: rgba(30, 15, 5, 0.72);
-}
 
 .rules-modal-container.manual {
   border: 1px solid #d9c49a;
@@ -134,7 +113,7 @@ html.rotated .rules-modal-container {
   min-height: 48px;
   padding: 0 22px;
   border-radius: 12px;
-  background: linear-gradient(#2a5193, #1a3463);
+  background: var(--wh-enamel);
   color: var(--wh-cream);
   font-family: var(--wh-serif);
   font-weight: 800;

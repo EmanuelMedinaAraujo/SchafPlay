@@ -1,34 +1,30 @@
-/* ---------- Bidding ---------- */
+/* ---------- Bidding (an order slip, see .wh-note) ---------- */
 
 .bidding-panel {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  padding: 16px;
+  align-self: center;
+  width: min(640px, 100%);
   margin-top: 12px;
-}
-
-.bidding-panel h2 {
-  margin: 0 0 10px;
-  font-size: 17px;
 }
 
 .bid-status {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  margin-top: 8px;
 }
 
 .bid-status span {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-2);
-  padding: 8px 10px;
-  font-size: 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.6);
+  padding: 5px 10px;
   color: var(--muted);
+  font-family: var(--wh-hand);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
 }
 
 .bid-status span.active {
@@ -36,31 +32,48 @@
 }
 
 .bid-status strong {
+  overflow: hidden;
   color: var(--text);
+  font-family: var(--wh-serif);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.button-row,
-.bid-grid {
+.button-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 12px;
-  align-items: center;
+}
+
+.bid-current {
+  margin: 4px 0 0;
+}
+
+/* Two rows of four: the Sauspiel suits and Wenz, then the Solos. */
+.bid-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .bid-grid button {
-  min-height: 40px;
-  border-radius: 8px;
-  background: var(--panel-2);
-  color: var(--text);
-  border: 1px solid var(--line);
-  padding: 0 12px;
-  font-weight: 700;
+  min-height: 44px;
+  padding: 2px 6px;
+  font-size: 14px;
+  line-height: 1.15;
   cursor: pointer;
 }
 
-.bid-grid button:not(:disabled):hover {
-  border-color: var(--red-2);
+/* Not on touch, where hover would stick to the bid that appears under the
+   finger after the will phase and make it look chosen. */
+@media (hover: hover) {
+  .wh-note .bid-grid button:not(:disabled):hover {
+    border-color: var(--red-2);
+  }
 }
 
 .tout-toggle {
@@ -68,22 +81,16 @@
   align-items: center;
   gap: 6px;
   min-height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-2);
   padding: 0 12px;
-  font-weight: 700;
   cursor: pointer;
   user-select: none;
 }
 
-.tout-toggle.on {
+.wh-note .tout-toggle.on {
   border-color: var(--amber);
-  color: var(--amber);
-  background: rgba(245, 158, 11, 0.1);
+  background: #f9e3a6;
 }
 
 .tout-toggle input {
   accent-color: var(--amber);
 }
-

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GameState, Language, PlayerAction, PlayerActionType } from "../types";
 import { declarationLabel, gameLabel, signed, translations } from "../lib/i18n";
 import { CheckIcon, TrophyIcon } from "./icons";
+import OrderSlip from "./OrderSlip";
 import RoundCardsPopup from "./RoundCardsPopup";
 
 interface RoundOverScreenProps {
@@ -54,11 +55,7 @@ export default function RoundOverScreen({ state, language, myPlayerId, onAction 
   return (
     <>
     <div className="round-over-overlay">
-      <section className="round-over">
-        <h2>
-          <TrophyIcon />
-          {t.roundOver}
-        </h2>
+      <OrderSlip className="round-over" title={<><TrophyIcon /> {t.roundOver}</>}>
         <p className="round-headline">{headline}</p>
         <p className="muted">{detail}</p>
 
@@ -97,7 +94,7 @@ export default function RoundOverScreen({ state, language, myPlayerId, onAction 
           {iAmReady ? <CheckIcon size={18} /> : null}
           {iAmReady ? t.readyWaiting : isLastRound ? t.toFinalStandings : t.ready}
         </button>
-      </section>
+      </OrderSlip>
     </div>
     {cardsOpen && (
       <RoundCardsPopup

@@ -9,38 +9,33 @@
   /* Clear the notch and home indicator too. */
   padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
     max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
-  background: rgba(5, 5, 8, 0.82);
+  background: var(--wh-scrim);
 }
 
 .round-over {
   margin: auto;
   width: min(560px, 100%);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--panel);
-  padding: 22px;
-}
-
-.round-over h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  color: var(--amber);
 }
 
 .round-over h3 {
-  margin: 16px 0 8px;
-  font-size: 14px;
+  margin: 14px 0 6px;
   color: var(--muted);
+  font-family: var(--wh-serif);
+  font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .round-headline {
+  margin: 8px 0 2px;
+  font-family: var(--wh-serif);
   font-size: 17px;
   font-weight: 800;
-  margin: 4px 0;
+  overflow-wrap: anywhere; /* it may name a player */
+}
+
+.round-over > .muted {
+  margin: 0;
 }
 
 .score-grid {
@@ -53,15 +48,21 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-2);
-  padding: 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.6);
+  padding: 8px 10px;
 }
 
 .score-grid div.winner {
-  border-color: rgba(245, 158, 11, 0.5);
-  background: rgba(245, 158, 11, 0.08);
+  border-color: var(--amber);
+  background: #f9e3a6;
+}
+
+.score-grid strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .score-grid .pos {
@@ -101,18 +102,18 @@
 
 /* ---------- List over ---------- */
 
-.round-over .list-over-title {
-  justify-content: center;
+.list-over .wh-note-title {
+  text-align: center;
 }
 
 .round-headline.list-over-headline {
   text-align: center;
   font-size: 19px;
-  margin: 12px 0 20px;
+  margin: 12px 0 4px;
 }
 
 .list-over-grid {
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .list-over-place {

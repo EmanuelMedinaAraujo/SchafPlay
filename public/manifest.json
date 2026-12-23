@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0a0a0f",
-  "theme_color": "#dc2626",
+  "background_color": "#4a2a12",
+  "theme_color": "#b3261e",
   "description": "Offline-first two-player P2P Bavarian Schafkopf.",
   "icons": [
     {

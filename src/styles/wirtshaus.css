@@ -1,10 +1,10 @@
 /* =====================================================================
-   Wirtshaus — every screen outside the game is set in a Bavarian pub:
-   beer mats on the Stammtisch, the chalk slate with the Strichliste (the
-   traditional way to keep Schafkopf score) and an order slip pinned to the
-   table. App sets html[data-screen] everywhere except the game and the
-   replay, so these rules never reach a game. Fonts are bundled (SIL OFL) so
-   the PWA keeps its look offline.
+   Wirtshaus — the whole app is set in a Bavarian pub: beer mats on the
+   Stammtisch, the chalk slate with the Strichliste (the traditional way to
+   keep Schafkopf score) and an order slip pinned to the table. App names the
+   current screen in html[data-screen]. In the game, played outdoors in the
+   beer garden, every dialog is that same order slip (OrderSlip.tsx). Fonts
+   are bundled (SIL OFL) so the PWA keeps its look offline.
 
    Motion rule: nothing clickable runs an infinite transform — Playwright
    waits for a target to stop moving before it clicks. Looping motion lives
@@ -34,13 +34,16 @@
   font-display: swap;
 }
 
-/* The palette is global: the rules manual (styles/rules-modal.css) reads it too. */
+/* The palette is global: every other stylesheet reads it too. */
 :root {
   --wh-chalk: #f3f0e6;
   --wh-ink: #22305a;
   --wh-cream: #f4ead2;
   --wh-hand: "Caveat", "Comic Sans MS", cursive;
   --wh-serif: "Fraunces", Georgia, serif;
+  --wh-enamel: linear-gradient(#2a5193, #1a3463);
+  --wh-wood: rgba(40, 22, 8, 0.55);
+  --wh-scrim: rgba(30, 15, 5, 0.72);
 }
 
 /* ---------- Scenery: oak planks under a warm lamp, behind everything ---------- */
@@ -369,9 +372,16 @@ html[data-screen] .qr-popup-close {
 
 /* ---------- Order slip ---------- */
 
-.wh-note {
-  position: relative;
+.wh > .wh-note {
   align-self: start;
+}
+
+.wh-note {
+  --text: var(--wh-ink);
+  --muted: #4a3a20;
+  --line: rgba(70, 60, 40, 0.3);
+  color-scheme: light; /* native checkboxes and selects sit on paper */
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -384,8 +394,16 @@ html[data-screen] .qr-popup-close {
   background-position: 0 0, 0 14px, 0 0;
   color: var(--wh-ink);
   box-shadow: 0 16px 30px rgba(0, 0, 0, 0.5), 0 2px 0 rgba(0, 0, 0, 0.12);
-  transform: rotate(1.2deg);
+  /* `rotate`, not `transform`: a dialog may need its own positioning. */
+  rotate: 1.2deg;
   animation: wh-drop 0.7s cubic-bezier(0.3, 1.3, 0.5, 1) backwards 0.25s;
+}
+
+/* In a game the slip holds up play: no wait, and less tilt on wide dialogs. */
+html[data-screen="game"] .wh-note {
+  rotate: 0.6deg;
+  animation-duration: 0.45s;
+  animation-delay: 0s;
 }
 
 .wh-pin {
@@ -410,6 +428,25 @@ html[data-screen] .qr-popup-close {
   text-underline-offset: 6px;
 }
 
+.wh-note-title svg {
+  vertical-align: -2px;
+}
+
+/* Dismisses a slip that only shows something. */
+.slip-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
 .wh-hand {
   margin: 4px 0 12px;
   font-family: var(--wh-hand);
@@ -427,7 +464,7 @@ html[data-screen] .qr-popup-close {
   background:
     radial-gradient(circle at 14px 50%, #d8c99c 0 3px, transparent 4px),
     radial-gradient(circle at calc(100% - 14px) 50%, #d8c99c 0 3px, transparent 4px),
-    linear-gradient(#2a5193, #1a3463);
+    var(--wh-enamel);
   color: var(--wh-cream);
   font-family: var(--wh-serif);
   font-size: 16px;
@@ -482,16 +519,12 @@ html[data-screen] .qr-popup-close {
 
 .wh-note .pairing-flow .code-row .secondary-button {
   min-width: 44px;
-  border: 1.5px solid #8a7a5a;
-  border-radius: 8px;
-  background: #fffaf0;
-  color: #4a3a20;
 }
 
 .wh-note .primary-button {
   min-height: 48px;
   border-radius: 12px;
-  background: linear-gradient(#2a5193, #1a3463);
+  background: var(--wh-enamel);
   color: var(--wh-cream);
   font-family: var(--wh-serif);
   font-weight: 800;
@@ -502,12 +535,20 @@ html[data-screen] .qr-popup-close {
   box-shadow: 0 5px 0 #0f2242;
 }
 
-.wh-note .muted {
-  color: #4a3a20;
+/* The usual fade leaves cream on pale blue, and this button also says what
+   everyone is waiting for. */
+.wh-note .primary-button:disabled {
+  opacity: 0.7;
 }
 
 .wh-note .error-text {
   color: #b3261e;
+}
+
+/* The signs' own outline is decoration; keyboard focus needs its own ring. */
+.wh-note :is(.wh-sign, .primary-button):focus-visible {
+  outline: 3px solid var(--wh-ink);
+  outline-offset: 3px;
 }
 
 /* ---------- Compact / narrow ---------- */
@@ -557,11 +598,16 @@ html[data-screen] .topbar .brand-mark {
   font-style: normal;
 }
 
-html[data-screen] .topbar .icon-button,
+html[data-screen] :is(.topbar, .game-toolbar, .replay-screen) .icon-button,
 html[data-screen] .topbar .connection-pill {
   border-color: rgba(255, 220, 170, 0.2);
-  background: rgba(40, 22, 8, 0.55);
+  background: var(--wh-wood);
   color: #f4ead2;
+}
+
+/* Over the bright landscape the wood needs more body. */
+html[data-screen] .game-toolbar .icon-button {
+  background: rgba(40, 22, 8, 0.85);
 }
 
 /* ---------- Keyframes ---------- */
@@ -611,24 +657,8 @@ html[data-screen] .topbar .connection-pill {
 /* =====================================================================
    The other screens (stats, history, settings)
    Titles chalked on slates, panels as lined order slips, the six figures
-   as beer mats. Paper surfaces redefine
-   the ink tokens locally, so text on them turns dark.
+   as beer mats.
    ===================================================================== */
-
-html[data-screen] {
-  --bg: #4a2a12;
-  --panel: #fbf6e9;
-  --panel-2: rgba(0, 0, 0, 0.05);
-  --line: rgba(244, 234, 210, 0.25);
-  --text: #f4ead2;
-  --muted: rgba(244, 234, 210, 0.75);
-  --red: #b3261e;
-  --red-2: #b3261e;
-  --green: #2e6b34;
-  --amber: #b07a12;
-  --blue: #1d4f91;
-  --hover: rgba(0, 0, 0, 0.06);
-}
 
 /* Ink on paper. */
 html[data-screen] :is(.stats-screen, .settings-screen) .panel,
@@ -801,7 +831,8 @@ html[data-screen] :is(.stats-screen, .settings-screen) .mode-switch button.activ
   box-shadow: inset 0 -2px 0 #f6d36b;
 }
 
-html[data-screen] :is(.stats-screen, .settings-screen) :is(.secondary-button, .text-button) {
+html[data-screen] :is(.stats-screen, .settings-screen, .replay-screen, .wh-note, .qr-scanner-overlay) :is(.secondary-button, .text-button),
+.wh-note :is(.bid-grid button, .tout-toggle) {
   border: 1.5px solid #8a7a5a;
   border-radius: 8px;
   background: #fffaf0;
@@ -855,12 +886,18 @@ html[data-screen] .avatar-option-check {
   }
 }
 
-/* ---------- Reduced motion: keep the looks, drop the movement ---------- */
+/* ---------- Reduced motion: keep the looks, drop the movement ----------
+   Not for the table itself, where motion carries the game: a collected trick
+   would vanish the moment its last card lands. */
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-screen] *,
-  html[data-screen] *::before,
-  html[data-screen] *::after {
+  .wh-note {
+    animation: none;
+  }
+
+  html[data-screen]:not([data-screen="game"]) *,
+  html[data-screen]:not([data-screen="game"]) *::before,
+  html[data-screen]:not([data-screen="game"]) *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;

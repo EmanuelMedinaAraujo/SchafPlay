@@ -6,6 +6,7 @@ import { Language } from "../types";
 import { GameMode, ROUND_OPTIONS } from "../lib/settings";
 import { translations } from "../lib/i18n";
 import { HostLobby, PairingPanel } from "./lazyScreens";
+import OrderSlip from "./OrderSlip";
 
 interface HomeScreenProps {
   language: Language;
@@ -143,9 +144,7 @@ export default function HomeScreen(props: HomeScreenProps) {
         </section>
 
         {/* Keyed by mode: a new slip drops in, and pairing starts fresh. */}
-        <section className="wh-note" key={mode}>
-          <span className="wh-pin" aria-hidden="true" />
-          <h2 className="wh-note-title">{modeLabel(mode)}</h2>
+        <OrderSlip key={mode} title={modeLabel(mode)}>
           {mode === "solo" ? (
             <>
               <p className="wh-hand">{t.soloIntro}</p>
@@ -179,7 +178,7 @@ export default function HomeScreen(props: HomeScreenProps) {
               />
             </Suspense>
           )}
-        </section>
+        </OrderSlip>
       </div>
     </main>
   );

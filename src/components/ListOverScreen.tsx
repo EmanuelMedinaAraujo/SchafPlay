@@ -1,6 +1,7 @@
 import { GameState, Language, PlayerAction, PlayerActionType } from "../types";
 import { signed, translations } from "../lib/i18n";
 import { TrophyIcon } from "./icons";
+import OrderSlip from "./OrderSlip";
 import { summaryInfo } from "./RoundOverScreen";
 
 interface ListOverScreenProps {
@@ -22,12 +23,7 @@ export default function ListOverScreen({ state, language, myPlayerId, onAction, 
 
   return (
     <div className="round-over-overlay">
-      <section className="round-over">
-        <h2 className="list-over-title">
-          <TrophyIcon size={24} />
-          {t.listOver}
-        </h2>
-
+      <OrderSlip className="round-over list-over" title={<><TrophyIcon size={24} /> {t.listOver}</>}>
         <p className="round-headline list-over-headline">
           🏆 {t.winner}: <strong>{winner.name}</strong> ({state.scores[winner.id] ?? 0} {t.points})
         </p>
@@ -62,7 +58,7 @@ export default function ListOverScreen({ state, language, myPlayerId, onAction, 
         <div className="muted list-over-status">
           {others.map(({ id, name }) => <div key={id}>{name}: {state.readyState[id] ? `✓ ${t.isReady}` : `… ${t.notReady}`}</div>)}
         </div>
-      </section>
+      </OrderSlip>
     </div>
   );
 }
