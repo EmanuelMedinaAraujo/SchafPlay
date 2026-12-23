@@ -10,6 +10,8 @@ export function openDB(
   name: string,
   version: number,
   upgrade: (db: IDBDatabase, oldVersion: number, tx: IDBTransaction) => void,
+  /** The connection closed under us and can't be used again; reopen to go on. */
+  onLost: () => void = () => undefined,
 ): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") {
@@ -22,7 +24,12 @@ export function openDB(
       const db = request.result;
       // Step aside when a newer app version (another tab) upgrades the schema,
       // rather than blocking its upgrade for as long as this tab stays open.
-      db.onversionchange = () => db.close();
+      db.onversionchange = () => {
+        db.close();
+        onLost();
+      };
+      // The browser dropped the connection (iOS does this to backgrounded apps).
+      db.onclose = onLost;
       resolve(db);
     };
     request.onerror = () => reject(request.error ?? new Error("openDB failed"));

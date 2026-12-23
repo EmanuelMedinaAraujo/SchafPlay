@@ -54,13 +54,14 @@ function collectNewest<T>(index: IDBIndex, limit: number, accept: (value: T) => 
     const cursorReq = index.openCursor(null, "prev");
     cursorReq.onsuccess = () => {
       const cursor = cursorReq.result;
-      if (!cursor || found.length >= limit) {
+      if (!cursor) {
         resolve(found);
         return;
       }
       const value = cursor.value as T;
       if (accept(value)) found.push(value);
-      cursor.continue();
+      if (found.length >= limit) resolve(found);
+      else cursor.continue();
     };
     cursorReq.onerror = () => reject(cursorReq.error ?? new Error("cursor failed"));
   });
@@ -89,13 +90,33 @@ export class IdbGameHistoryStore implements GameHistoryStore {
 
   private db(): Promise<IDBDatabase> {
     if (!this.dbPromise) {
-      this.dbPromise = openDB(DB_NAME, DB_VERSION, upgrade).catch((error) => {
-        // Reset so a later call can retry a transient failure.
-        this.dbPromise = null;
+      const forget = () => {
+        if (this.dbPromise === opening) this.dbPromise = null;
+      };
+      // Forgotten on failure and on a lost connection, so a later call reopens.
+      const opening: Promise<IDBDatabase> = openDB(DB_NAME, DB_VERSION, upgrade, forget).catch((error) => {
+        forget();
         throw error;
       });
+      this.dbPromise = opening;
     }
     return this.dbPromise;
+  }
+
+  /**
+   * Start a transaction, reopening the database once if the cached connection
+   * turns out to be dead (its close event may not have arrived yet). Nothing
+   * has been written when `transaction()` throws, so the retry is safe.
+   */
+  private async begin(stores: string | string[], mode: IDBTransactionMode): Promise<IDBTransaction> {
+    const opening = this.db();
+    const db = await opening;
+    try {
+      return db.transaction(stores, mode);
+    } catch {
+      if (this.dbPromise === opening) this.dbPromise = null;
+      return (await this.db()).transaction(stores, mode);
+    }
   }
 
   recordGame(record: Omit<GameRecord, "id" | "finishedAt">): void {
@@ -104,10 +125,9 @@ export class IdbGameHistoryStore implements GameHistoryStore {
   }
 
   private async append(record: Omit<GameRecord, "id" | "finishedAt">): Promise<void> {
-    const db = await this.db();
     const game: GameRecord = { ...record, id: newId(), finishedAt: new Date().toISOString() };
 
-    const tx = db.transaction([GAMES_STORE, TOTALS_STORE, SUMMARIES_STORE], "readwrite");
+    const tx = await this.begin([GAMES_STORE, TOTALS_STORE, SUMMARIES_STORE], "readwrite");
     const games = tx.objectStore(GAMES_STORE);
     const totalsStore = tx.objectStore(TOTALS_STORE);
     const summaries = tx.objectStore(SUMMARIES_STORE);
@@ -156,8 +176,7 @@ export class IdbGameHistoryStore implements GameHistoryStore {
 
   async loadTotals(): Promise<StatsTotals> {
     try {
-      const db = await this.db();
-      const tx = db.transaction(TOTALS_STORE, "readonly");
+      const tx = await this.begin(TOTALS_STORE, "readonly");
       const stored = await promisifyRequest(
         tx.objectStore(TOTALS_STORE).get(TOTALS_KEY) as IDBRequest<StoredTotals | undefined>,
       );
@@ -171,8 +190,7 @@ export class IdbGameHistoryStore implements GameHistoryStore {
 
   async loadGames(): Promise<GameRecord[]> {
     try {
-      const db = await this.db();
-      const tx = db.transaction(GAMES_STORE, "readonly");
+      const tx = await this.begin(GAMES_STORE, "readonly");
       const all = await promisifyRequest(tx.objectStore(GAMES_STORE).getAll() as IDBRequest<GameRecord[]>);
       // Newest first.
       return all.sort((a, b) => (a.finishedAt < b.finishedAt ? 1 : a.finishedAt > b.finishedAt ? -1 : 0));
@@ -183,9 +201,20 @@ export class IdbGameHistoryStore implements GameHistoryStore {
 
   async loadRecentGames(limit: number, mode?: StatsMode): Promise<GameRecord[]> {
     try {
-      const db = await this.db();
-      const index = db.transaction(GAMES_STORE, "readonly").objectStore(GAMES_STORE).index("finishedAt");
-      return await collectNewest<GameRecord>(index, limit, (game) => !mode || game.mode === mode);
+      const tx = await this.begin([GAMES_STORE, SUMMARIES_STORE], "readonly");
+      const games = tx.objectStore(GAMES_STORE);
+      if (!mode) return await collectNewest<GameRecord>(games.index("finishedAt"), limit);
+      // Find the matches in the small summaries: walking the full records reads
+      // the whole history when a mode is rarely played.
+      const matches = await collectNewest<GameSummary>(
+        tx.objectStore(SUMMARIES_STORE).index("finishedAt"),
+        limit,
+        (summary) => summary.mode === mode,
+      );
+      const found = await Promise.all(
+        matches.map(({ id }) => promisifyRequest(games.get(id) as IDBRequest<GameRecord | undefined>)),
+      );
+      return found.filter((game) => game !== undefined);
     } catch {
       return [];
     }
@@ -193,8 +222,7 @@ export class IdbGameHistoryStore implements GameHistoryStore {
 
   async loadSummaries(): Promise<GameSummary[]> {
     try {
-      const db = await this.db();
-      const index = db.transaction(SUMMARIES_STORE, "readonly").objectStore(SUMMARIES_STORE).index("finishedAt");
+      const index = (await this.begin(SUMMARIES_STORE, "readonly")).objectStore(SUMMARIES_STORE).index("finishedAt");
       // getAll on the index returns oldest first.
       return (await promisifyRequest(index.getAll() as IDBRequest<GameSummary[]>)).reverse();
     } catch {

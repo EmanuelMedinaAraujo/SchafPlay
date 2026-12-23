@@ -175,6 +175,7 @@ export default function App() {
           state={gameState}
           language={language}
           myPlayerId={myPlayerId}
+          interrupted={needsReconnect}
           onAction={session.dispatch}
           onQuit={quitGame}
           onDevSkip={role === "host" || role === "solo" ? session.devSkipTrick : undefined}

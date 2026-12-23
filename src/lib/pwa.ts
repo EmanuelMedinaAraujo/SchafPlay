@@ -3,6 +3,7 @@
 export type UpdateResult =
   | "updating" // new version activated; page will reload via controllerchange
   | "uptodate" // already on the newest version
+  | "failed" // a new version exists but did not install, usually a failed download
   | "unsupported"; // no service worker active (dev / not installed)
 
 /** Resolves once `worker` leaves the "installing" state. Returns false on failure. */
@@ -52,7 +53,7 @@ export async function checkForUpdate(): Promise<UpdateResult> {
   if (!candidate) return "uptodate";
 
   const installed = await waitUntilInstalled(candidate);
-  if (!installed) return "uptodate";
+  if (!installed) return "failed";
 
   // Tell the waiting worker to activate now.
   const waiting = registration.waiting;

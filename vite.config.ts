@@ -61,7 +61,7 @@ export default defineConfig(({ command }) => {
 
           // Precache every built asset so the PWA is fully usable offline,
           // plus the static images copied from public/ (cards, preset
-          // avatars, icons, game background). Those are referenced by
+          // avatars, icons). Those are referenced by
           // absolute URL at runtime, so without this they would only be
           // cached after a first online fetch and an app opened offline
           // first would show broken images.

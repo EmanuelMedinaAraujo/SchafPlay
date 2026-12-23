@@ -15,7 +15,6 @@
   padding-right: max(clamp(14px, 3vw, 32px), env(safe-area-inset-right, 0px));
   background: rgba(10, 10, 15, 0.88);
   border-bottom: 1px solid var(--line);
-  backdrop-filter: blur(16px);
 }
 
 .brand,
