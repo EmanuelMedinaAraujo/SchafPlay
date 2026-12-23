@@ -535,6 +535,12 @@ html[data-screen="game"] .wh-note {
   box-shadow: 0 5px 0 #0f2242;
 }
 
+/* The usual fade leaves cream on pale blue, and this button also says what
+   everyone is waiting for. */
+.wh-note .primary-button:disabled {
+  opacity: 0.7;
+}
+
 .wh-note .error-text {
   color: #b3261e;
 }
@@ -825,7 +831,7 @@ html[data-screen] :is(.stats-screen, .settings-screen) .mode-switch button.activ
   box-shadow: inset 0 -2px 0 #f6d36b;
 }
 
-html[data-screen] :is(.stats-screen, .settings-screen, .replay-screen, .wh-note) :is(.secondary-button, .text-button),
+html[data-screen] :is(.stats-screen, .settings-screen, .replay-screen, .wh-note, .qr-scanner-overlay) :is(.secondary-button, .text-button),
 .wh-note :is(.bid-grid button, .tout-toggle) {
   border: 1.5px solid #8a7a5a;
   border-radius: 8px;

@@ -1,5 +1,5 @@
 import { Locator } from "@playwright/test";
-import { bootHome, de, startSolo } from "./helpers/fixtures";
+import { bootHome, de, handCards, startSolo } from "./helpers/fixtures";
 import { alwaysWillPolicy, findSeed } from "./helpers/simulate";
 import { performBids, playCardInTurn, skipRounds } from "./helpers/ui";
 import { expect, test } from "./helpers/test";
@@ -59,6 +59,17 @@ test("the reconnect dialog and the final standings are the same order slip", asy
   const reconnect = host.locator(".reconnect-panel");
   await expect(reconnect).toBeVisible({ timeout: 20_000 });
   expect(await look(reconnect)).toEqual(home);
+});
+
+test("the bidding prompt leaves the hand uncovered on a short phone", async ({ page }) => {
+  // An iPhone SE with the browser bars showing.
+  await page.setViewportSize({ width: 667, height: 331 });
+  await startSolo(page, { seed: 3, rounds: 4 });
+  await expect(page.getByRole("button", { name: de.willPlay, exact: true })).toBeVisible();
+  await page.locator(".bidding-panel").evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  const panel = (await page.locator(".bidding-panel").boundingBox())!;
+  const card = (await handCards(page).first().boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThanOrEqual(card.y);
 });
 
 test.describe("on a touch screen", () => {
