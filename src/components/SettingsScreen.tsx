@@ -13,7 +13,7 @@ interface SettingsScreenProps {
   onChange: <K extends keyof Settings>(key: K, value: Settings[K]) => void;
 }
 
-type UpdateStatus = "idle" | "checking" | "uptodate" | "installing" | "unsupported";
+type UpdateStatus = "idle" | "checking" | "uptodate" | "installing" | "failed" | "unsupported";
 
 const LANGUAGES: Array<{ code: Language; label: string }> = [
   { code: "de", label: "Deutsch" },
@@ -137,10 +137,11 @@ export default function SettingsScreen({ settings, onChange }: SettingsScreenPro
       if (result === "updating") {
         setStatus("installing");
       } else {
-        setStatus(result === "unsupported" ? "unsupported" : "uptodate");
+        setStatus(result);
       }
     } catch {
-      setStatus("unsupported");
+      // The version check itself needs the network.
+      setStatus("failed");
     }
   }
 
@@ -151,9 +152,11 @@ export default function SettingsScreen({ settings, onChange }: SettingsScreenPro
         ? t.updateInstalling
         : status === "uptodate"
           ? t.updateUpToDate
-          : status === "unsupported"
-            ? t.updateUnsupported
-            : "";
+          : status === "failed"
+            ? t.updateFailed
+            : status === "unsupported"
+              ? t.updateUnsupported
+              : "";
 
   return (
     <main className="home-screen settings-screen">
