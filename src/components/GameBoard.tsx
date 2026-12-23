@@ -11,11 +11,14 @@ import ListOverScreen from "./ListOverScreen";
 import TrickArea from "./TrickArea";
 import LastTrickPopup from "./LastTrickPopup";
 import { DoorOpenIcon } from "./icons";
+import gameBackground from "../assets/images/game-background.avif";
 
 interface GameBoardProps {
   state: GameState;
   language: Language;
   myPlayerId: string;
+  /** The reconnect overlay covers the table: nobody can act until it closes. */
+  interrupted: boolean;
   onAction: (action: PlayerAction) => void;
   onQuit: () => void;
   onDevSkip?: () => void;
@@ -48,6 +51,7 @@ export default function GameBoard({
   state,
   language,
   myPlayerId,
+  interrupted,
   onAction,
   onQuit,
   onDevSkip,
@@ -64,10 +68,10 @@ export default function GameBoard({
   // Rotate seats so that I always sit at the bottom of the table.
   const seatAt = (offset: number) => state.players[(myIdx + offset) % 4];
   const me = seatAt(0);
-  // Only bidding and play have a player to act; the round-over and
-  // list-over screens show no turn indicator (whose pulse would otherwise
+  // Only bidding and play have a player to act; the round-over, list-over and
+  // reconnect screens show no turn indicator (whose pulse would otherwise
   // keep animating under the overlay).
-  const hasTurn = state.status === "BIDDING" || state.status === "PLAYING";
+  const hasTurn = !interrupted && (state.status === "BIDDING" || state.status === "PLAYING");
   const activePlayer = hasTurn ? state.players[state.activePlayerIdx] : undefined;
   const isMyTurn = activePlayer?.id === myPlayerId && !state.collecting;
 
@@ -105,7 +109,7 @@ export default function GameBoard({
   };
 
   return (
-    <main className="game-screen" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}game_background.jpg)` }}>
+    <main className="game-screen" style={{ backgroundImage: `url(${gameBackground})` }}>
       <div className="game-toolbar">
         <span ref={contractChipRef} className="contract-chip">{contractLabel}</span>
         <span className="round-chip">

@@ -10,7 +10,6 @@
   padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
     max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
   background: rgba(5, 5, 8, 0.88);
-  backdrop-filter: blur(8px);
 }
 
 .reconnect-panel {

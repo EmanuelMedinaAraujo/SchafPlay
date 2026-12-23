@@ -43,8 +43,12 @@ export default function TrickArea({ trick, players, contract, myIdx, collecting 
     const targetX = targetRect ? targetRect.left + targetRect.width / 2 : feltX;
     const targetY = targetRect ? targetRect.top + targetRect.height / 2 : feltY;
 
-    felt.querySelectorAll<HTMLElement>(".trick-card").forEach((el) => {
-      const rect = el.getBoundingClientRect();
+    // Read every rect before writing: a write between reads forces the browser
+    // to recalculate styles for each card.
+    const cards = [...felt.querySelectorAll<HTMLElement>(".trick-card")];
+    const rects = cards.map((el) => el.getBoundingClientRect());
+    cards.forEach((el, index) => {
+      const rect = rects[index];
       const cardX = rect.left + rect.width / 2;
       const cardY = rect.top + rect.height / 2;
       const [gatherX, gatherY] = toPageDelta(feltX - cardX, feltY - cardY);

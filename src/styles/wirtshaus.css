@@ -64,7 +64,9 @@
   width: 80%;
   height: 120%;
   background: radial-gradient(ellipse at center, rgba(255, 196, 120, 0.32), transparent 62%);
-  animation: wh-lamp 9s ease-in-out infinite alternate;
+  /* One sway, then rest: looping it kept the GPU compositing a full-screen
+     layer for as long as any screen outside the game was open. */
+  animation: wh-lamp 18s ease-in-out;
 }
 
 /* The home screen owns the full width and height below the top bar. (Not
@@ -83,8 +85,6 @@
 html[data-screen] .topbar {
   background: transparent;
   border-bottom-color: transparent;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 /* The sections of a screen arrive one after another. */
@@ -567,10 +567,10 @@ html[data-screen] .topbar .connection-pill {
 /* ---------- Keyframes ---------- */
 
 @keyframes wh-lamp {
-  from {
+  25% {
     transform: translateX(-6%);
   }
-  to {
+  75% {
     transform: translateX(6%);
   }
 }
